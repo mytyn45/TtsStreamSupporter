@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Serilog;
@@ -251,7 +252,8 @@ public partial class TtsTabViewModel : ViewModelBase
 
     public TtsTabViewModel(
         SettingsService settings,
-        IVoiceDiscoveryService? voiceDiscoveryService = null)
+        IVoiceDiscoveryService? voiceDiscoveryService = null,
+        IndividualVoiceService? individualVoiceService = null)
     {
         _settings = settings;
         _voiceDiscoveryService = voiceDiscoveryService ?? new VoiceDiscoveryService();
@@ -261,6 +263,19 @@ public partial class TtsTabViewModel : ViewModelBase
 
         if (Design.IsDesignMode)
             return;
+
+        if (individualVoiceService != null)
+        {
+            individualVoiceService.SingleVoiceChanged += voiceName =>
+            {
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (!ComboBoxItemSourceInstalledVoices.Contains(voiceName))
+                        LoadVoicesList();
+                    ComboBoxSelectedItemInstalledVoices = voiceName;
+                });
+            };
+        }
 
         // Загрузка настроек
         SliderSingleVoiceVolume = _settings.Settings.StandardVoiceVolume;

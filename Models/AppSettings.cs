@@ -45,6 +45,7 @@ public class AppSettings
     public bool CheckBoxNttsVoicesIsEnabled { get; set; }
     public string? NttsApi { get; set; } = "";
     public string NttsVoiceChangeCommand { get; set; } = "";
+    public string VoiceChangeCommand { get; set; } = "";
     public bool NttsUseFallbackServer { get; set; }
     public bool NttsAutoDisableOnFailure { get; set; } = true;
     public bool NttsPeriodicPingEnabled { get; set; } = true;

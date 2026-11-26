@@ -32,6 +32,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<TtsTabViewModel>();
         services.AddSingleton<LogsTabViewModel>();
         services.AddSingleton<IndividualVoicesTabViewModel>();
+        services.AddSingleton<AvailableVoicesTabViewModel>();
         services.AddSingleton<NttsTabViewModel>();
         services.AddSingleton<MainWindowViewModel>();
 

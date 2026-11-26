@@ -51,23 +51,25 @@ public partial class IndividualVoicesTabViewModel : ViewModelBase
     private void LoadIndividualVoices()
     {
         var saved = VoiceSettingsStorage.Load();
+        var piperNames = new HashSet<string>(_voiceDiscoveryService.GetPiperModelNames(), StringComparer.OrdinalIgnoreCase);
         var discoveredVoices = _voiceDiscoveryService.GetAvailableVoices();
 
         foreach (var voiceName in discoveredVoices)
         {
-            AddVoice(voiceName, saved);
+            string engine = piperNames.Contains(voiceName) ? "Piper" : "SAPI";
+            AddVoice(voiceName, saved, engine);
         }
     }
 
-    private void AddVoice(string name, Dictionary<string, VoiceSettingsDto> saved)
+    private void AddVoice(string name, Dictionary<string, VoiceSettingsDto> saved, string engine = "SAPI")
     {
         // Избегаем дубликатов, если голос уже добавлен в сервис
         if (IndividualVoices.Any(v => string.Equals(v.Name, name, StringComparison.OrdinalIgnoreCase)))
             return;
 
         var settings = saved.TryGetValue(name, out var dto)
-            ? new IndividualVoiceSettings(name, dto.Volume, dto.Speed, dto.IsEnabled)
-            : new IndividualVoiceSettings(name);
+            ? new IndividualVoiceSettings(name, dto.Volume, dto.Speed, dto.IsEnabled, engine)
+            : new IndividualVoiceSettings(name, 100, 0, true, engine);
 
         settings.PropertyChanged += VoiceSettings_PropertyChanged;
         _individualVoiceService.AddVoice(settings);

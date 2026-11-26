@@ -1,0 +1,268 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TtsStreamSupporter.ViewModels"
+             xmlns:models="using:TtsStreamSupporter.Models"
+             x:Class="TtsStreamSupporter.Views.AvailableVoicesTab"
+             x:DataType="vm:AvailableVoicesTabViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="Border.section">
+            <Setter Property="Background" Value="#FAFAFA"/>
+            <Setter Property="BorderBrush" Value="#E2E2E2"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Margin" Value="6"/>
+            <Setter Property="Padding" Value="12"/>
+            <Setter Property="BoxShadow" Value="0 2 8 0 #12000000"/>
+        </Style>
+
+        <Style Selector="TextBlock.sectionTitle">
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="#333333"/>
+        </Style>
+
+        <Style Selector="Border.item">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#E6E6E6"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
+        </Style>
+
+        <Style Selector="ListBoxItem">
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="CornerRadius" Value="8"/>
+        </Style>
+
+        <Style Selector="ListBoxItem:selected /template/ ContentPresenter Border.item">
+            <Setter Property="Background" Value="#EEF6DA"/>
+            <Setter Property="BorderBrush" Value="#B8D24A"/>
+        </Style>
+
+        <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter Border.item">
+            <Setter Property="Background" Value="#F4F9E8"/>
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="Auto,*" ColumnDefinitions="*,310">
+
+        <!-- Верхняя панель: команда смены голоса и поиск -->
+        <Border Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Classes="section" Margin="6,6,6,0" Padding="12,10">
+            <Grid ColumnDefinitions="Auto,160,16,Auto,*,Auto,Auto" ColumnSpacing="8">
+                <!-- Команда смены голоса -->
+                <TextBlock Grid.Column="0"
+                           Text="Команда смены голоса:"
+                           FontWeight="SemiBold"
+                           FontSize="12"
+                           Foreground="#344054"
+                           VerticalAlignment="Center"/>
+                <TextBox Grid.Column="1"
+                         Text="{Binding VoiceChangeCommand}"
+                         PlaceholderText="Например: !v"
+                         ToolTip.Tip="Команда, которую зрители пишут в чат для смены голоса. Формат: [команда] [название голоса]"/>
+
+                <!-- Разделитель -->
+                <Border Grid.Column="2" Width="1" Background="#E0E0E0" Margin="6,2"/>
+
+                <!-- Поиск -->
+                <TextBlock Grid.Column="3"
+                           Text="Поиск:"
+                           FontWeight="SemiBold"
+                           FontSize="12"
+                           Foreground="#344054"
+                           VerticalAlignment="Center"/>
+                <TextBox Grid.Column="4"
+                         Text="{Binding SearchText}"
+                         PlaceholderText="Поиск по названию или движку (SAPI, Piper, NTTS)..."/>
+
+                <!-- Кнопка обновления -->
+                <Button Grid.Column="5"
+                        Content="Обновить"
+                        Command="{Binding RefreshVoicesCommand}"
+                        Padding="10,5"
+                        FontSize="12"
+                        VerticalAlignment="Center"/>
+
+                <!-- Счётчик -->
+                <TextBlock Grid.Column="6"
+                           Text="{Binding VoicesCountText}"
+                           FontSize="11"
+                           Foreground="#667085"
+                           VerticalAlignment="Center"
+                           Margin="4,0,0,0"/>
+            </Grid>
+        </Border>
+
+        <!-- Левая колонка: настройки (скорость, громкость) всех голосов со всех движков -->
+        <Border Grid.Row="1" Grid.Column="0" Classes="section">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top"
+                           Classes="sectionTitle"
+                           Text="🎙️ Настройки всех голосов (SAPI, Piper, NTTS)"
+                           Margin="2,0,0,8"/>
+
+                <ListBox ItemsSource="{Binding FilteredVoices}"
+                         Background="Transparent"
+                         HorizontalAlignment="Stretch"
+                         VerticalAlignment="Stretch"
+                         ScrollViewer.VerticalScrollBarVisibility="Auto"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         ScrollViewer.IsScrollInertiaEnabled="True">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="models:IndividualVoiceSettings">
+                            <Border Classes="item"
+                                    Background="{Binding EngineRowBackground}"
+                                    BorderBrush="{Binding EngineRowBorderBrush}">
+                                <Grid ColumnDefinitions="Auto,Auto,150,*" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+                                    <!-- Галочка вкл/выкл голоса -->
+                                    <CheckBox Grid.Row="0" Grid.Column="0" Grid.RowSpan="2"
+                                              IsChecked="{Binding IsEnabled}"
+                                              ToolTip.Tip="Включить или отключить этот голос. Если голос отключён, пользователи с ним получат новый случайный голос."
+                                              VerticalAlignment="Center"
+                                              Margin="0,0,-2,0"/>
+
+                                    <!-- Бейдж движка -->
+                                    <Border Grid.Row="0" Grid.Column="1" Grid.RowSpan="2"
+                                            Background="{Binding EngineBadgeBackground}"
+                                            CornerRadius="4"
+                                            Padding="6,2"
+                                            VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Engine}"
+                                                   FontSize="10"
+                                                   FontWeight="Bold"
+                                                   Foreground="White"/>
+                                    </Border>
+
+                                    <!-- Название голоса -->
+                                    <TextBlock Grid.Row="0" Grid.Column="2" Grid.RowSpan="2"
+                                               Text="{Binding Name}"
+                                               FontSize="12"
+                                               FontWeight="SemiBold"
+                                               Foreground="#2E2E2E"
+                                               VerticalAlignment="Center"
+                                               TextWrapping="Wrap"/>
+
+                                    <!-- Громкость -->
+                                    <Grid Grid.Row="0" Grid.Column="3" ColumnDefinitions="65,*,32" Margin="2,0">
+                                        <TextBlock Grid.Column="0"
+                                                   Text="Громкость"
+                                                   FontSize="11"
+                                                   Foreground="#555555"
+                                                   VerticalAlignment="Center"/>
+                                        <Slider Grid.Column="1"
+                                                Minimum="0"
+                                                Maximum="100"
+                                                Value="{Binding Volume}"
+                                                Height="20"
+                                                HorizontalAlignment="Stretch"/>
+                                        <TextBlock Grid.Column="2"
+                                                   Text="{Binding Volume, StringFormat={}{0:0}}"
+                                                   FontSize="11"
+                                                   TextAlignment="Right"
+                                                   VerticalAlignment="Center"/>
+                                    </Grid>
+
+                                    <!-- Скорость -->
+                                    <Grid Grid.Row="1" Grid.Column="3" ColumnDefinitions="65,*,32" Margin="2,0">
+                                        <TextBlock Grid.Column="0"
+                                                   Text="Скорость"
+                                                   FontSize="11"
+                                                   Foreground="#555555"
+                                                   VerticalAlignment="Center"/>
+                                        <Slider Grid.Column="1"
+                                                Minimum="-10"
+                                                Maximum="10"
+                                                Value="{Binding Speed}"
+                                                Height="20"
+                                                HorizontalAlignment="Stretch"/>
+                                        <TextBlock Grid.Column="2"
+                                                   Text="{Binding Speed, StringFormat={}{0:0}}"
+                                                   FontSize="11"
+                                                   TextAlignment="Right"
+                                                   VerticalAlignment="Center"/>
+                                    </Grid>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+        </Border>
+
+        <!-- Правая колонка: TextBox со списком голосов построчно для ввода с командой -->
+        <Border Grid.Row="1" Grid.Column="1" Classes="section" Margin="0,6,6,6">
+            <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="6">
+                <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                    <TextBlock Grid.Column="0"
+                               Classes="sectionTitle"
+                               Text="📋 Команды переключения"
+                               VerticalAlignment="Center"/>
+                    <Button Grid.Column="1"
+                            Content="Копировать"
+                            Command="{Binding CopyVoicesListCommand}"
+                            Padding="8,4"
+                            FontSize="11"/>
+                </Grid>
+
+                <!-- Фильтры движков и режим разделения для TextBox -->
+                <StackPanel Grid.Row="1" Spacing="4">
+                    <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <CheckBox IsChecked="{Binding ShowSapiInTextBox}"
+                                  Margin="0,0,8,0"
+                                  VerticalAlignment="Center">
+                            <Border Background="#1976D2" CornerRadius="3" Padding="5,1">
+                                <TextBlock Text="SAPI" Foreground="White" FontSize="10" FontWeight="Bold"/>
+                            </Border>
+                        </CheckBox>
+                        <CheckBox IsChecked="{Binding ShowPiperInTextBox}"
+                                  Margin="0,0,8,0"
+                                  VerticalAlignment="Center">
+                            <Border Background="#388E3C" CornerRadius="3" Padding="5,1">
+                                <TextBlock Text="Piper" Foreground="White" FontSize="10" FontWeight="Bold"/>
+                            </Border>
+                        </CheckBox>
+                        <CheckBox IsChecked="{Binding ShowNttsInTextBox}"
+                                  VerticalAlignment="Center">
+                            <Border Background="#7B1FA2" CornerRadius="3" Padding="5,1">
+                                <TextBlock Text="NTTS" Foreground="White" FontSize="10" FontWeight="Bold"/>
+                            </Border>
+                        </CheckBox>
+                    </WrapPanel>
+
+                    <CheckBox IsChecked="{Binding GroupByEngineInTextBox}"
+                              Content="Разделять по движкам (SAPI / PIPER / NTTS)"
+                              FontSize="11"
+                              Foreground="#344054"/>
+                </StackPanel>
+
+                <StackPanel Grid.Row="2" Spacing="2">
+                    <TextBlock Text="Голоса построчно (напишите с командой в чат):"
+                               FontSize="11"
+                               Foreground="#667085"
+                               TextWrapping="Wrap"/>
+                    <TextBlock Text="{Binding CopyStatusText}"
+                               FontSize="11"
+                               FontWeight="SemiBold"
+                               Foreground="#2E7D32"
+                               IsVisible="{Binding CopyStatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                </StackPanel>
+
+                <TextBox Grid.Row="3"
+                         Text="{Binding VoicesCommandListText}"
+                         IsReadOnly="True"
+                         AcceptsReturn="True"
+                         TextWrapping="NoWrap"
+                         FontFamily="Consolas,Menlo,Monospace"
+                         FontSize="11"
+                         Background="White"
+                         BorderBrush="#D0D5DD"
+                         ScrollViewer.VerticalScrollBarVisibility="Auto"
+                         ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                         VerticalContentAlignment="Top"/>
+            </Grid>
+        </Border>
+
+    </Grid>
+</UserControl>

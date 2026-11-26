@@ -62,6 +62,9 @@
             <TabItem Header="Голоса">
                 <views:IndividualVoicesTab DataContext="{Binding IndividualVoicesTab}"/>
             </TabItem>
+            <TabItem Header="Доступные голоса">
+                <views:AvailableVoicesTab DataContext="{Binding AvailableVoicesTab}"/>
+            </TabItem>
             <TabItem Header="Ntts">
                 <ScrollViewer>
                     <views:NttsTab DataContext="{Binding NttsTab}"/>

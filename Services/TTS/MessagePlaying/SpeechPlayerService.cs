@@ -103,16 +103,19 @@ public class SpeechPlayerService : IDisposable
         try
         {
             MemoryStream wav;
+            float volumeMultiplier = 1.0f;
 
             if (message.Engine == TtsEngine.Ntts)
             {
                 Log.Debug("Генерация NTTS для сообщения: {Text}", message.Text);
                 wav = await GenerateWavNttsEngine(message);
+                volumeMultiplier = Math.Clamp(message.VoiceVolume, 0, 200) / 100f;
             }
             else if (IsPiperVoice(message.VoiceName))
             {
                 Log.Debug("Генерация Piper для сообщения: {Text}", message.Text);
                 wav = await GenerateWavPiperEngine(message);
+                volumeMultiplier = Math.Clamp(message.VoiceVolume, 0, 200) / 100f;
             }
             else
             {
@@ -122,7 +125,7 @@ public class SpeechPlayerService : IDisposable
             }
 
             wav.Position = 0;
-            return new PreparedAudio(wav);
+            return new PreparedAudio(wav, volumeMultiplier);
         }
         catch (Exception ex)
         {
@@ -482,7 +485,7 @@ public class SpeechPlayerService : IDisposable
                 chain = ApplyAudioEffects.ApplyNormalizationIfEnabled(chain, _settings.Settings.CompressorPower);
             }
 
-            chain = ApplyAudioEffects.ApplyVolume(chain, () => _settings.Settings.MasterVolumeMultiplier);
+            chain = ApplyAudioEffects.ApplyVolume(chain, () => _settings.Settings.MasterVolumeMultiplier * audio.VoiceVolumeMultiplier);
 
             waveOut = new WaveOutEvent();
             waveOut.Init(chain);

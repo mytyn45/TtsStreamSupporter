@@ -77,17 +77,34 @@ public class TtsMessageProcessing
         }
 
         // 4. Проверка команд и префиксов игнорирования
-        // 4. Проверка команд и префиксов игнорирования
         bool isCommandMessage = false;
 
+        string? voiceCmd = _settings.Settings.VoiceChangeCommand?.Trim();
         string? nttsCmd = _settings.Settings.NttsVoiceChangeCommand?.Trim();
         string trimmedStart = message.TrimStart();
 
-        // Проверяем, задана ли команда и начинается ли сообщение с неё (только если NTTS включён)
-        if (_settings.Settings.CheckBoxNttsVoicesIsEnabled &&
+        bool matchesVoiceCmd = !string.IsNullOrWhiteSpace(voiceCmd) &&
+            trimmedStart.StartsWith(voiceCmd, StringComparison.OrdinalIgnoreCase) &&
+            (trimmedStart.Length == voiceCmd.Length || char.IsWhiteSpace(trimmedStart[voiceCmd.Length]));
+
+        bool matchesNttsCmd = _settings.Settings.CheckBoxNttsVoicesIsEnabled &&
             !string.IsNullOrWhiteSpace(nttsCmd) &&
             trimmedStart.StartsWith(nttsCmd, StringComparison.OrdinalIgnoreCase) &&
-            (trimmedStart.Length == nttsCmd.Length || char.IsWhiteSpace(trimmedStart[nttsCmd.Length])))
+            (trimmedStart.Length == nttsCmd.Length || char.IsWhiteSpace(trimmedStart[nttsCmd.Length]));
+
+        if (matchesVoiceCmd)
+        {
+            string query = trimmedStart[voiceCmd!.Length..].Trim();
+            await _individualVoiceService.TrySwitchVoiceByCommandAsync(
+                username,
+                platform,
+                query,
+                _settings.Settings.CheckBoxNttsVoicesIsEnabled);
+            return TtsProcessResult.Filtered();
+        }
+
+        // Проверяем, задана ли NTTS-команда и начинается ли сообщение с неё (только если NTTS включён)
+        if (matchesNttsCmd)
         {
             // Не прерываем выполнение — команда отработает дальше (смена голоса),
             // но помечаем как не требующую синтеза речи самого текста команды.
@@ -264,13 +281,14 @@ public class TtsMessageProcessing
 
         if (nttsSpeaker != null)
         {
+            var nttsSettings = _individualVoiceService.GetNttsVoiceSettings(nttsSpeaker);
             return TtsProcessResult.Success(new ProcessedTtsMessage
             {
                 Text = processedMessage,
                 VoiceName = nttsSpeaker,
                 Engine = TtsEngine.Ntts,
-                VoiceVolume = 0,
-                VoiceSpeed = 0,
+                VoiceVolume = nttsSettings?.Volume ?? 100,
+                VoiceSpeed = nttsSettings?.Speed ?? 0,
                 Platform = platform
             });
         }

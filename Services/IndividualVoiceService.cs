@@ -7,6 +7,7 @@ using System.Net.Http;
 using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
+using Avalonia.Threading;
 using Serilog;
 using TtsStreamSupporter.Models;
 using TtsStreamSupporter.Settings;
@@ -28,12 +29,18 @@ public class IndividualVoiceService
     public ObservableCollection<IndividualVoiceSettings> Voices { get; }
         = new();
 
+    public ObservableCollection<IndividualVoiceSettings> NttsVoicesSettings { get; }
+        = new();
+
     public ObservableCollection<IndividualVoiceAssignment> Assignments { get; }
         = new();
 
     // Отдельная коллекция привязок именно для NTTS-голосов
     public ObservableCollection<IndividualVoiceAssignment> NttsAssignments { get; }
         = new();
+
+    public event Action? VoicesCatalogChanged;
+    public event Action<string>? SingleVoiceChanged;
 
     public IndividualVoiceService(
         NttsSpeakerLookupService nttsSpeakerLookupService,
@@ -72,13 +79,64 @@ public class IndividualVoiceService
         voice.PropertyChanged += OnVoiceSettingsChanged;
 
         Voices.Add(voice);
+        VoicesCatalogChanged?.Invoke();
     }
 
     private void OnVoiceSettingsChanged(
         object? sender,
         PropertyChangedEventArgs e)
     {
-        VoiceSettingsStorage.Save(Voices);
+        VoiceSettingsStorage.Save(Voices.Concat(NttsVoicesSettings));
+    }
+
+    private void SyncNttsVoicesSettings()
+    {
+        var saved = VoiceSettingsStorage.Load();
+
+        void ApplySync()
+        {
+            foreach (var old in NttsVoicesSettings)
+                old.PropertyChanged -= OnVoiceSettingsChanged;
+
+            NttsVoicesSettings.Clear();
+
+            foreach (var speakerId in _nttsVoiceNames.Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                var settings = saved.TryGetValue(speakerId, out var dto)
+                    ? new IndividualVoiceSettings(speakerId, dto.Volume, dto.Speed, dto.IsEnabled, "NTTS")
+                    : new IndividualVoiceSettings(speakerId, 100, 0, true, "NTTS");
+
+                settings.PropertyChanged += OnVoiceSettingsChanged;
+                NttsVoicesSettings.Add(settings);
+            }
+
+            VoicesCatalogChanged?.Invoke();
+        }
+
+        if (Dispatcher.UIThread.CheckAccess())
+            ApplySync();
+        else
+            Dispatcher.UIThread.Post(ApplySync);
+    }
+
+    public IndividualVoiceSettings? GetNttsVoiceSettings(string speakerId)
+    {
+        if (string.IsNullOrWhiteSpace(speakerId))
+            return null;
+
+        return NttsVoicesSettings.FirstOrDefault(
+            v => string.Equals(v.Name, speakerId, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private bool IsNttsVoiceEnabled(string voiceName)
+    {
+        var settings = GetNttsVoiceSettings(voiceName);
+        return settings == null || settings.IsEnabled;
+    }
+
+    private List<string> GetEnabledNttsVoiceNames()
+    {
+        return _nttsVoiceNames.Where(IsNttsVoiceEnabled).ToList();
     }
 
     // ============================================
@@ -166,6 +224,8 @@ public class IndividualVoiceService
             Log.Warning(ex, "Не удалось загрузить локальный NttsVoices.json");
             _nttsVoiceNames.Clear();
         }
+
+        SyncNttsVoicesSettings();
     }
 
     private async Task<bool> DownloadNttsVoicesAsync()
@@ -228,6 +288,7 @@ public class IndividualVoiceService
                 "Загружено {Count} NTTS-голосов",
                 _nttsVoiceNames.Count);
 
+            SyncNttsVoicesSettings();
             return _nttsVoiceNames.Count > 0;
         }
         catch (Exception ex)
@@ -376,13 +437,13 @@ public class IndividualVoiceService
             return null; // это была команда, не озвучиваем текст как обычное сообщение
         }
 
-        // Уже есть привязка — проверяем, что голос всё ещё существует в каталоге
+        // Уже есть привязка — проверяем, что голос всё ещё существует в каталоге и включён
         if (_nttsAssignments.TryGetValue(userKey, out string? voiceName))
         {
-            if (_nttsVoiceNames.Contains(voiceName))
+            if (_nttsVoiceNames.Contains(voiceName) && IsNttsVoiceEnabled(voiceName))
                 return voiceName;
 
-            // Голос пропал из каталога (например, обновился NttsVoices.json)
+            // Голос пропал из каталога или был отключён
             _nttsAssignments.Remove(userKey);
 
             var oldAssignment = FindAssignment(NttsAssignments, username, platform);
@@ -407,29 +468,31 @@ public class IndividualVoiceService
             }
         }
 
+        var enabledNttsVoices = GetEnabledNttsVoiceNames();
+
         // Если связка платформа + ник уже есть — дубликат не создаём!
         if (existingAssignment != null)
         {
-            if (_nttsVoiceNames.Contains(existingAssignment.VoiceName))
+            if (_nttsVoiceNames.Contains(existingAssignment.VoiceName) && IsNttsVoiceEnabled(existingAssignment.VoiceName))
             {
                 _nttsAssignments[userKey] = existingAssignment.VoiceName;
                 return existingAssignment.VoiceName;
             }
 
-            if (_nttsVoiceNames.Count == 0)
+            if (enabledNttsVoices.Count == 0)
                 return null;
 
-            var newVoice = _nttsVoiceNames[_random.Next(_nttsVoiceNames.Count)];
+            var newVoice = enabledNttsVoices[_random.Next(enabledNttsVoices.Count)];
             existingAssignment.VoiceName = newVoice;
             _nttsAssignments[userKey] = newVoice;
             SaveNttsAssignments();
             return newVoice;
         }
 
-        if (_nttsVoiceNames.Count == 0)
+        if (enabledNttsVoices.Count == 0)
             return null;
 
-        var selectedVoiceName = _nttsVoiceNames[_random.Next(_nttsVoiceNames.Count)];
+        var selectedVoiceName = enabledNttsVoices[_random.Next(enabledNttsVoices.Count)];
         _nttsAssignments[userKey] = selectedVoiceName;
 
         NttsAssignments.Add(new IndividualVoiceAssignment
@@ -561,6 +624,117 @@ public class IndividualVoiceService
         }
 
         SaveNttsAssignments();
+    }
+
+    /// <summary>
+    /// Принудительно устанавливает локальный голос (SAPI/Piper) пользователю.
+    /// </summary>
+    public void SetVoiceForUser(
+        string username,
+        string platform,
+        string voiceName)
+    {
+        string userKey = CreateUserKey(username, platform);
+        _assignments[userKey] = voiceName;
+
+        void UpdateCollection()
+        {
+            var existing = FindAssignment(Assignments, username, platform);
+            if (existing != null)
+            {
+                existing.VoiceName = voiceName;
+            }
+            else
+            {
+                Assignments.Add(new IndividualVoiceAssignment
+                {
+                    Username = username,
+                    Platform = platform,
+                    VoiceName = voiceName
+                });
+            }
+
+            SaveAssignments();
+        }
+
+        if (Dispatcher.UIThread.CheckAccess())
+            UpdateCollection();
+        else
+            Dispatcher.UIThread.Post(UpdateCollection);
+    }
+
+    /// <summary>
+    /// Переключает голос по пользовательской команде из чата (ищет среди NTTS при включённом NTTS и среди локальных голосов).
+    /// </summary>
+    public async Task<bool> TrySwitchVoiceByCommandAsync(
+        string username,
+        string platform,
+        string query,
+        bool isNttsEnabled)
+    {
+        if (string.IsNullOrWhiteSpace(query))
+            return false;
+
+        string trimmedQuery = query.Trim();
+
+        // 1. Если включён NTTS, сначала ищем среди включённых NTTS-спикеров
+        if (isNttsEnabled)
+        {
+            string? speakerId = await _nttsSpeakerLookupService.FindSpeakerIdAsync(trimmedQuery);
+            if (speakerId == null && _nttsVoiceNames.Count > 0)
+            {
+                speakerId = _nttsVoiceNames.FirstOrDefault(
+                    s => IsNttsVoiceEnabled(s) && s.Contains(trimmedQuery, StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (speakerId != null && IsNttsVoiceEnabled(speakerId))
+            {
+                SetNttsVoiceForUser(username, platform, speakerId);
+                Log.Information(
+                    "Голос NTTS пользователя {User} на {Platform} изменён на {Voice}",
+                    username,
+                    platform,
+                    speakerId);
+                return true;
+            }
+        }
+
+        // 2. Ищем среди включённых локальных голосов (SAPI / Piper)
+        var localVoice = Voices.FirstOrDefault(
+                v => v.IsEnabled && string.Equals(v.Name, trimmedQuery, StringComparison.OrdinalIgnoreCase))
+            ?? Voices.FirstOrDefault(
+                v => v.IsEnabled && v.Name.Contains(trimmedQuery, StringComparison.OrdinalIgnoreCase));
+
+        if (localVoice != null)
+        {
+            if (_settings?.Settings.IndividualVoicesEnabled == true)
+            {
+                SetVoiceForUser(username, platform, localVoice.Name);
+                Log.Information(
+                    "Голос пользователя {User} на {Platform} изменён на {Voice}",
+                    username,
+                    platform,
+                    localVoice.Name);
+            }
+            else if (_settings != null)
+            {
+                _settings.Settings.SelectedSingleVoice = localVoice.Name;
+                _ = _settings.DelayedSave();
+                SingleVoiceChanged?.Invoke(localVoice.Name);
+                Log.Information(
+                    "Активный голос озвучки изменён на {Voice} (по команде от {User})",
+                    localVoice.Name,
+                    username);
+            }
+
+            return true;
+        }
+
+        Log.Information(
+            "Команда смены голоса: голос '{Query}' не найден (пользователь {User})",
+            trimmedQuery,
+            username);
+        return false;
     }
 
     private static bool Matches(IndividualVoiceAssignment item, string username, string platform) =>

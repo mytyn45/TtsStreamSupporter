@@ -14,6 +14,7 @@ public partial class MainWindowViewModel : ViewModelBase
     public ConnectionsTabViewModel ConnectionsTab { get; }
     public TtsTabViewModel TtsTab { get; }
     public IndividualVoicesTabViewModel IndividualVoicesTab { get; }
+    public AvailableVoicesTabViewModel AvailableVoicesTab { get; }
     public LogsTabViewModel LogsTab { get; }
     public NttsTabViewModel NttsTab { get; }
     public NttsHealthCheckService NttsHealthCheck { get; }
@@ -48,6 +49,7 @@ public partial class MainWindowViewModel : ViewModelBase
         ConnectionsTabViewModel connectionsTab,
         TtsTabViewModel ttsTab,
         IndividualVoicesTabViewModel individualVoicesTab,
+        AvailableVoicesTabViewModel availableVoicesTab,
         LogsTabViewModel logsTab,
         NttsTabViewModel nttsTab,
         IChatRouterService chatRouterService,
@@ -58,6 +60,7 @@ public partial class MainWindowViewModel : ViewModelBase
         ConnectionsTab = connectionsTab;
         TtsTab = ttsTab;
         IndividualVoicesTab = individualVoicesTab;
+        AvailableVoicesTab = availableVoicesTab;
         LogsTab = logsTab;
         NttsTab = nttsTab;
         NttsHealthCheck = nttsHealthCheck;
