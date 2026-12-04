@@ -173,13 +173,29 @@ public partial class TtsTabViewModel : ViewModelBase
     [ObservableProperty]
     private string? _conflictWarningText;
 
-    private static readonly IBrush SortActiveBackground = Brush.Parse("#E3F2FD");
-    private static readonly IBrush SortActiveBorderBrush = Brush.Parse("#1976D2");
-    private static readonly IBrush SortActiveForeground = Brush.Parse("#1565C0");
+    private static readonly IBrush SortActiveBgLight = Brush.Parse("#E3F2FD");
+    private static readonly IBrush SortActiveBorderLight = Brush.Parse("#1976D2");
+    private static readonly IBrush SortActiveFgLight = Brush.Parse("#1565C0");
 
-    private static readonly IBrush SortInactiveBackground = Brush.Parse("#F2F4F7");
-    private static readonly IBrush SortInactiveBorderBrush = Brush.Parse("#D0D5DD");
-    private static readonly IBrush SortInactiveForeground = Brush.Parse("#475467");
+    private static readonly IBrush SortActiveBgDark = Brush.Parse("#1A3350");
+    private static readonly IBrush SortActiveBorderDark = Brush.Parse("#42A5F5");
+    private static readonly IBrush SortActiveFgDark = Brush.Parse("#90CAF9");
+
+    private static readonly IBrush SortInactiveBgLight = Brush.Parse("#F2F4F7");
+    private static readonly IBrush SortInactiveBorderLight = Brush.Parse("#D0D5DD");
+    private static readonly IBrush SortInactiveFgLight = Brush.Parse("#475467");
+
+    private static readonly IBrush SortInactiveBgDark = Brush.Parse("#2B303C");
+    private static readonly IBrush SortInactiveBorderDark = Brush.Parse("#434B5E");
+    private static readonly IBrush SortInactiveFgDark = Brush.Parse("#CBD5E1");
+
+    private static IBrush SortActiveBackground => ThemePalette.IsDark ? SortActiveBgDark : SortActiveBgLight;
+    private static IBrush SortActiveBorderBrush => ThemePalette.IsDark ? SortActiveBorderDark : SortActiveBorderLight;
+    private static IBrush SortActiveForeground => ThemePalette.IsDark ? SortActiveFgDark : SortActiveFgLight;
+
+    private static IBrush SortInactiveBackground => ThemePalette.IsDark ? SortInactiveBgDark : SortInactiveBgLight;
+    private static IBrush SortInactiveBorderBrush => ThemePalette.IsDark ? SortInactiveBorderDark : SortInactiveBorderLight;
+    private static IBrush SortInactiveForeground => ThemePalette.IsDark ? SortInactiveFgDark : SortInactiveFgLight;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(WordSortIndicator))]
@@ -263,6 +279,27 @@ public partial class TtsTabViewModel : ViewModelBase
 
         if (Design.IsDesignMode)
             return;
+
+        ThemePalette.ThemeChanged += () =>
+        {
+            Dispatcher.UIThread.Post(() =>
+            {
+                OnPropertyChanged(nameof(WordHeaderBackground));
+                OnPropertyChanged(nameof(ReplacementHeaderBackground));
+                OnPropertyChanged(nameof(DateHeaderBackground));
+                OnPropertyChanged(nameof(WordHeaderBorderBrush));
+                OnPropertyChanged(nameof(ReplacementHeaderBorderBrush));
+                OnPropertyChanged(nameof(DateHeaderBorderBrush));
+                OnPropertyChanged(nameof(WordHeaderForeground));
+                OnPropertyChanged(nameof(ReplacementHeaderForeground));
+                OnPropertyChanged(nameof(DateHeaderForeground));
+
+                foreach (var item in _allWordReplacements)
+                    item.RefreshTheme();
+                foreach (var item in _allCharWordReplacements)
+                    item.RefreshTheme();
+            });
+        };
 
         if (individualVoiceService != null)
         {

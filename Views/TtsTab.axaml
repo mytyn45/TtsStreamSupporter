@@ -7,8 +7,8 @@
     <UserControl.Styles>
         <!-- Карточка-секция -->
         <Style Selector="Border.card">
-            <Setter Property="Background" Value="#FAFAFA"/>
-            <Setter Property="BorderBrush" Value="#E2E2E2"/>
+            <Setter Property="Background" Value="{DynamicResource AppCardBackground}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AppCardBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="8"/>
             <Setter Property="Padding" Value="10"/>
@@ -18,14 +18,14 @@
         <Style Selector="TextBlock.cardHeader">
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="FontWeight" Value="Bold"/>
-            <Setter Property="Foreground" Value="#333333"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppTextPrimary}"/>
         </Style>
 
         <!-- Подзаголовок/метка -->
         <Style Selector="TextBlock.subHeader">
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Foreground" Value="#555555"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppTextSecondary}"/>
         </Style>
 
         <!-- Подвкладки списков -->
@@ -36,18 +36,18 @@
             <Setter Property="Margin" Value="0,0,2,0"/>
             <Setter Property="CornerRadius" Value="6,6,0,0"/>
             <Setter Property="BorderThickness" Value="1,1,1,0"/>
-            <Setter Property="BorderBrush" Value="#D0D5DD"/>
-            <Setter Property="Background" Value="#F2F4F7"/>
-            <Setter Property="Foreground" Value="#475467"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AppBtnBorderBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource AppBtnBackground}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppBtnForeground}"/>
         </Style>
         <Style Selector="TabControl.subTabs TabItem:pointerover">
-            <Setter Property="Background" Value="#E4E7EC"/>
-            <Setter Property="Foreground" Value="#1D2939"/>
+            <Setter Property="Background" Value="{DynamicResource AppBtnHoverBackground}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppBtnHoverForeground}"/>
         </Style>
         <Style Selector="TabControl.subTabs TabItem:selected">
-            <Setter Property="Background" Value="#EFF5DC"/>
-            <Setter Property="BorderBrush" Value="#D4E4B8"/>
-            <Setter Property="Foreground" Value="#1A3300"/>
+            <Setter Property="Background" Value="{DynamicResource AppTabSelectedBackground}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AppTabSelectedBorderBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppTabSelectedForeground}"/>
         </Style>
     </UserControl.Styles>
 
@@ -103,7 +103,7 @@
                                        FontWeight="SemiBold" FontSize="12"/>
                         </Grid>
 
-                        <Separator Height="1" Background="#E6E6E6" Margin="0,2"/>
+                        <Separator Height="1" Background="{DynamicResource AppSeparatorBrush}" Margin="0,2"/>
 
                         <!-- Звуковые эффекты -->
                         <TextBlock Text="Звуковые эффекты" Classes="subHeader"/>
@@ -264,38 +264,38 @@
 
                             <!-- Оповещения о совпадении и конфликтах -->
                             <StackPanel Grid.Row="2" Spacing="4">
-                                <Border Background="#E3F2FD"
-                                        BorderBrush="#2196F3"
+                                <Border Background="{DynamicResource AppAlertInfoBg}"
+                                        BorderBrush="{DynamicResource AppAlertInfoBorder}"
                                         BorderThickness="1"
                                         CornerRadius="4"
                                         Padding="6,3"
                                         IsVisible="{Binding IsExactMatchFound}">
                                     <TextBlock Text="Такое слово уже есть в правилах"
-                                               Foreground="#1976D2"
+                                               Foreground="{DynamicResource AppAlertInfoFg}"
                                                FontWeight="Bold"
                                                FontSize="12"/>
                                 </Border>
 
-                                <Border Background="#FFF3E0"
-                                        BorderBrush="#FF9800"
+                                <Border Background="{DynamicResource AppAlertWarnBg}"
+                                        BorderBrush="{DynamicResource AppAlertWarnBorder}"
                                         BorderThickness="1"
                                         CornerRadius="4"
                                         Padding="6,3"
                                         IsVisible="{Binding IsConflictFound}">
                                     <TextBlock Text="{Binding ConflictWarningText}"
-                                               Foreground="#E65100"
+                                               Foreground="{DynamicResource AppAlertWarnFg}"
                                                FontWeight="SemiBold"
                                                FontSize="12"/>
                                 </Border>
 
-                                <Border Background="#EDE7F6"
-                                        BorderBrush="#7E57C2"
+                                <Border Background="{DynamicResource AppAlertExcBg}"
+                                        BorderBrush="{DynamicResource AppAlertExcBorder}"
                                         BorderThickness="1"
                                         CornerRadius="4"
                                         Padding="6,3"
                                         IsVisible="{Binding IsWordExceptionFound}">
                                     <TextBlock Text="Это слово находится в списке исключений и не будет заменяться"
-                                               Foreground="#512DA8"
+                                               Foreground="{DynamicResource AppAlertExcFg}"
                                                FontWeight="Bold"
                                                FontSize="12"/>
                                 </Border>
@@ -366,7 +366,7 @@
 
                             <!-- Список -->
                             <Border Grid.Row="4"
-                                    BorderBrush="#E0E0E0" BorderThickness="1"
+                                    BorderBrush="{DynamicResource AppItemBorderBrush}" BorderThickness="1"
                                     CornerRadius="4"
                                     ClipToBounds="True">
                                 <ListBox ItemsSource="{Binding FilteredWordReplacements}"
@@ -464,7 +464,7 @@
                                                         VerticalAlignment="Center">
                                                     <TextBlock Text="{Binding CreatedAtText}"
                                                                FontSize="11"
-                                                               Foreground="#757575"
+                                                               Foreground="{DynamicResource AppTextMuted}"
                                                                VerticalAlignment="Center"
                                                                TextAlignment="Center"/>
                                                 </Border>
@@ -507,14 +507,14 @@
 
                             <!-- Оповещение о совпадении -->
                             <Border Grid.Row="1"
-                                    Background="#E3F2FD"
-                                    BorderBrush="#2196F3"
+                                    Background="{DynamicResource AppAlertInfoBg}"
+                                    BorderBrush="{DynamicResource AppAlertInfoBorder}"
                                     BorderThickness="1"
                                     CornerRadius="4"
                                     Padding="6,3"
                                     IsVisible="{Binding IsCharExactMatchFound}">
                                 <TextBlock Text="Такой символ уже есть в правилах"
-                                           Foreground="#1976D2"
+                                           Foreground="{DynamicResource AppAlertInfoFg}"
                                            FontWeight="Bold"
                                            FontSize="12"/>
                             </Border>
@@ -527,7 +527,7 @@
 
                             <!-- Список -->
                             <Border Grid.Row="3"
-                                    BorderBrush="#E0E0E0" BorderThickness="1"
+                                    BorderBrush="{DynamicResource AppItemBorderBrush}" BorderThickness="1"
                                     CornerRadius="4"
                                     ClipToBounds="True">
                                 <ListBox ItemsSource="{Binding FilteredCharWordReplacements}"
@@ -625,7 +625,7 @@
 
                             <!-- Список -->
                             <Border Grid.Row="1"
-                                    BorderBrush="#E0E0E0" BorderThickness="1"
+                                    BorderBrush="{DynamicResource AppItemBorderBrush}" BorderThickness="1"
                                     CornerRadius="4"
                                     ClipToBounds="True">
                                 <ListBox ItemsSource="{Binding ListBoxItemSourceBlacklist}"
@@ -672,7 +672,7 @@
 
                             <!-- Список -->
                             <Border Grid.Row="1"
-                                    BorderBrush="#E0E0E0" BorderThickness="1"
+                                    BorderBrush="{DynamicResource AppItemBorderBrush}" BorderThickness="1"
                                     CornerRadius="4"
                                     ClipToBounds="True">
                                 <ListBox ItemsSource="{Binding ListBoxItemSourceWordExceptions}"

@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using TtsStreamSupporter.Models;
 using TtsStreamSupporter.Services;
 
@@ -29,6 +30,12 @@ public partial class MainWindowViewModel : ViewModelBase
 
     [ObservableProperty]
     private bool _individualVoicesEnabled;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ThemeButtonText))]
+    private bool _isDarkTheme;
+
+    public string ThemeButtonText => IsDarkTheme ? "☀️ Светлая тема" : "🌙 Тёмная тема";
 
     public bool CheckBoxNttsVoicesIsEnabled
     {
@@ -69,6 +76,7 @@ public partial class MainWindowViewModel : ViewModelBase
         chatRouterService.Initialize();
 
         _individualVoicesEnabled = _settings.Settings.IndividualVoicesEnabled;
+        _isDarkTheme = _settings.Settings.IsDarkTheme;
 
         // Отслеживание изменений NTTS таба
         NttsTab.PropertyChanged += (sender, args) =>
@@ -131,6 +139,19 @@ public partial class MainWindowViewModel : ViewModelBase
         _settings.Settings.IndividualVoicesEnabled = value;
         _ = _settings.DelayedSave();
         UpdateWarnings();
+    }
+
+    partial void OnIsDarkThemeChanged(bool value)
+    {
+        _settings.Settings.IsDarkTheme = value;
+        ThemePalette.SetDarkTheme(value);
+        _ = _settings.DelayedSave();
+    }
+
+    [RelayCommand]
+    private void ToggleTheme()
+    {
+        IsDarkTheme = !IsDarkTheme;
     }
 
     private void UpdateWarnings()

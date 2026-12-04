@@ -9,8 +9,8 @@
 
         <!-- Панель фильтров по сервисам и уровню -->
         <Border Grid.Row="0"
-                Background="#FAFAFA"
-                BorderBrush="#E0E0E0"
+                Background="{DynamicResource AppCardBackground}"
+                BorderBrush="{DynamicResource AppCardBorderBrush}"
                 BorderThickness="1"
                 CornerRadius="6"
                 Padding="8,6">
@@ -18,7 +18,7 @@
                 <TextBlock Text="Фильтр:"
                            FontWeight="SemiBold"
                            FontSize="12"
-                           Foreground="#475467"
+                           Foreground="{DynamicResource AppTextSecondary}"
                            VerticalAlignment="Center"
                            Margin="0,0,8,0"/>
 
@@ -100,7 +100,7 @@
                         Margin="0,0,10,0"/>
 
                 <TextBlock Text="{Binding StatusText}"
-                           Foreground="#888888"
+                           Foreground="{DynamicResource AppTextMuted}"
                            FontSize="11"
                            VerticalAlignment="Center"/>
             </WrapPanel>
@@ -108,10 +108,10 @@
 
         <!-- Список отфильтрованных логов -->
         <Border Grid.Row="1"
-                BorderBrush="#D0D5DD"
+                BorderBrush="{DynamicResource AppCardBorderBrush}"
                 BorderThickness="1"
                 CornerRadius="6"
-                Background="#FFFFFF"
+                Background="{DynamicResource AppItemBackground}"
                 ClipToBounds="True">
             <ListBox ItemsSource="{Binding FilteredLogs}"
                      ScrollViewer.VerticalScrollBarVisibility="Auto"
@@ -131,7 +131,7 @@
                                 <!-- Время -->
                                 <TextBlock Grid.Column="0"
                                            Text="{Binding TimeText}"
-                                           Foreground="#757575"
+                                           Foreground="{DynamicResource AppTextMuted}"
                                            FontFamily="Consolas,Menlo,Monospace"
                                            FontSize="11"
                                            VerticalAlignment="Center"/>

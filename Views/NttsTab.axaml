@@ -28,14 +28,17 @@
 
         <Border Grid.Column="0"
                 Grid.Row="0"
-                BorderBrush="Black"
+                Background="{DynamicResource AppCardBackground}"
+                BorderBrush="{DynamicResource AppCardBorderBrush}"
                 BorderThickness="1"
+                CornerRadius="8"
                 Margin="5">
 
             <StackPanel Spacing="10"
                         Margin="10">
 
-                <Border BorderBrush="Gray"
+                <Border Background="{DynamicResource AppItemBackground}"
+                        BorderBrush="{DynamicResource AppItemBorderBrush}"
                         BorderThickness="1"
                         CornerRadius="6"
                         Padding="12"
@@ -64,7 +67,7 @@
                                       ToolTip.Tip="Основной сервер: nttsfuckrkn.fdev.team&#x0a;Запасной сервер: ntts.fdev.team"/>
                             <TextBlock Text="{Binding CurrentServerStatus}"
                                        FontSize="11"
-                                       Foreground="Gray"/>
+                                       Foreground="{DynamicResource AppTextMuted}"/>
                         </StackPanel>
 
                         <StackPanel Spacing="4">
@@ -88,7 +91,7 @@
 
                             <TextBlock Text="Схема: [команда] [id голоса] (например: !s papich)"
                                        FontSize="11"
-                                       Foreground="Gray"/>
+                                       Foreground="{DynamicResource AppTextMuted}"/>
                         </StackPanel>
 
                         <Button Content="Загрузить голоса"
@@ -99,7 +102,7 @@
 
                         <TextBlock Text="{Binding StatusMessage}"
                                    FontSize="11"
-                                   Foreground="Gray"/>
+                                   Foreground="{DynamicResource AppTextMuted}"/>
 
                     </StackPanel>
 
@@ -114,7 +117,7 @@
         <WrapPanel Grid.Row="1" Orientation="Horizontal" Margin="2,0,0,0">
             <TextBlock Text="Ntts - платный, подписку оформить можно тут "
                        VerticalAlignment="Center"
-                       Foreground="Gray"/>
+                       Foreground="{DynamicResource AppTextMuted}"/>
             <Button Classes="hyperlink"
                     Content="https://ntts.fdev.team/"
                     ToolTip.Tip="Открыть https://ntts.fdev.team/ в браузере"
@@ -123,7 +126,7 @@
                     VerticalAlignment="Center"/>
             <TextBlock Text=" или "
                        VerticalAlignment="Center"
-                       Foreground="Gray"/>
+                       Foreground="{DynamicResource AppTextMuted}"/>
             <Button Classes="hyperlink"
                     Content="https://nttsfuckrkn.fdev.team/"
                     ToolTip.Tip="Открыть https://nttsfuckrkn.fdev.team/ в браузере"

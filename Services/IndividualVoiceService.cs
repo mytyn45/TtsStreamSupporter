@@ -67,6 +67,17 @@ public class IndividualVoiceService
 
         foreach (var assignment in savedNttsAssignments)
             NttsAssignments.Add(assignment);
+
+        ThemePalette.ThemeChanged += () =>
+        {
+            Dispatcher.UIThread.Post(() =>
+            {
+                foreach (var v in Voices)
+                    v.RefreshTheme();
+                foreach (var v in NttsVoicesSettings)
+                    v.RefreshTheme();
+            });
+        };
     }
 
     // ============================================

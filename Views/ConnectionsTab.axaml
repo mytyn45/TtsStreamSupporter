@@ -7,7 +7,7 @@
 
     <Grid ColumnDefinitions="Auto, Auto, Auto, Auto" RowDefinitions="Auto, Auto, Auto, Auto">
         <!-- Twitch -->
-        <Border Grid.Column="0" Grid.Row="0" BorderBrush="Black" BorderThickness="1" CornerRadius="4" Margin="5" Padding="5">
+        <Border Grid.Column="0" Grid.Row="0" Background="{DynamicResource AppCardBackground}" BorderBrush="{DynamicResource AppCardBorderBrush}" BorderThickness="1" CornerRadius="6" Margin="5" Padding="5">
             <StackPanel Spacing="8" Margin="5">
                 <CheckBox Content="Twitch (ник)" IsChecked="{Binding CheckboxConnectToTwitch}"/>
                 <TextBox ToolTip.Tip="Какой канал слушать" Text="{Binding TwitchNick, FallbackValue=toltoon45}"/>
@@ -24,7 +24,7 @@
         </Border>
 
         <!-- GoodGame -->
-        <Border Grid.Column="1" Grid.Row="0" BorderBrush="Black" BorderThickness="1" CornerRadius="4" Margin="5" Padding="5">
+        <Border Grid.Column="1" Grid.Row="0" Background="{DynamicResource AppCardBackground}" BorderBrush="{DynamicResource AppCardBorderBrush}" BorderThickness="1" CornerRadius="6" Margin="5" Padding="5">
             <StackPanel Spacing="8" Margin="5">
                 <CheckBox Content="Goodgame (ник)" IsChecked="{Binding CheckboxConnectToGoodgame}"/>
                 <TextBox ToolTip.Tip="Какой канал слушать" Text="{Binding GoodgameNick, FallbackValue=toltoon45}"/>
@@ -41,7 +41,7 @@
         </Border>
 
         <!-- Kick -->
-        <Border Grid.Column="2" Grid.Row="0" BorderBrush="Black" BorderThickness="1" CornerRadius="4" Margin="5" Padding="5">
+        <Border Grid.Column="2" Grid.Row="0" Background="{DynamicResource AppCardBackground}" BorderBrush="{DynamicResource AppCardBorderBrush}" BorderThickness="1" CornerRadius="6" Margin="5" Padding="5">
             <StackPanel Spacing="8" Margin="5">
                 <CheckBox Content="Kick (ник)" IsChecked="{Binding CheckboxConnectToKick}"/>
                 <TextBox ToolTip.Tip="Какой канал слушать" Text="{Binding KickNick, FallbackValue=toltoon45}"/>
@@ -58,7 +58,7 @@
         </Border>
 
         <!-- BlueStar -->
-        <Border Grid.Column="3" Grid.Row="0" BorderBrush="Black" BorderThickness="1" CornerRadius="4" Margin="5" Padding="5">
+        <Border Grid.Column="3" Grid.Row="0" Background="{DynamicResource AppCardBackground}" BorderBrush="{DynamicResource AppCardBorderBrush}" BorderThickness="1" CornerRadius="6" Margin="5" Padding="5">
             <StackPanel Spacing="8" Margin="5">
                 <CheckBox Content="BlueStar (api)" IsChecked="{Binding CheckboxConnectToBluestar}"/>
                 <TextBox ToolTip.Tip="API токен для BlueStar" Text="{Binding BluestarApi, FallbackValue=xxx-xxx-xxx}"/>
@@ -86,8 +86,8 @@
 
         <!-- Состояние всех серверов -->
         <Border Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="4"
-                BorderBrush="#D0D0D0" BorderThickness="1" CornerRadius="6"
-                Padding="10" Margin="5" Background="#FAFAFA">
+                BorderBrush="{DynamicResource AppCardBorderBrush}" BorderThickness="1" CornerRadius="6"
+                Padding="10" Margin="5" Background="{DynamicResource AppCardBackground}">
             <StackPanel Spacing="8">
                 <TextBlock Text="Состояние всех серверов" FontWeight="Bold" FontSize="13"/>
                 <WrapPanel Orientation="Horizontal">

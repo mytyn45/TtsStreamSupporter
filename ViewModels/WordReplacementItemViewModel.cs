@@ -2,17 +2,28 @@ using System;
 using Avalonia;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
+using TtsStreamSupporter.Services;
 
 namespace TtsStreamSupporter.ViewModels;
 
 public partial class WordReplacementItemViewModel : ViewModelBase
 {
-    private static readonly IBrush MatchBackground = Brush.Parse("#BBDEFB");
-    private static readonly IBrush MatchBorderBrush = Brush.Parse("#1976D2");
-    private static readonly IBrush MatchForeground = Brush.Parse("#0D47A1");
+    private static readonly IBrush MatchBackgroundLight = Brush.Parse("#BBDEFB");
+    private static readonly IBrush MatchBorderBrushLight = Brush.Parse("#1976D2");
+    private static readonly IBrush MatchForegroundLight = Brush.Parse("#0D47A1");
 
-    private static readonly IBrush ConflictBackground = Brush.Parse("#FFF3E0");
-    private static readonly IBrush ConflictBorderBrush = Brush.Parse("#FF9800");
+    private static readonly IBrush MatchBackgroundDark = Brush.Parse("#1A365D");
+    private static readonly IBrush MatchBorderBrushDark = Brush.Parse("#42A5F5");
+    private static readonly IBrush MatchForegroundDark = Brush.Parse("#90CAF9");
+
+    private static readonly IBrush ConflictBackgroundLight = Brush.Parse("#FFF3E0");
+    private static readonly IBrush ConflictBorderBrushLight = Brush.Parse("#FF9800");
+
+    private static readonly IBrush ConflictBackgroundDark = Brush.Parse("#3B2A14");
+    private static readonly IBrush ConflictBorderBrushDark = Brush.Parse("#F57C00");
+
+    private static readonly IBrush NormalForegroundLight = Brush.Parse("#1F2937");
+    private static readonly IBrush NormalForegroundDark = Brush.Parse("#EAECF0");
 
     [ObservableProperty]
     private string _word;
@@ -66,15 +77,47 @@ public partial class WordReplacementItemViewModel : ViewModelBase
         _createdAt = createdAt;
     }
 
-    public IBrush WordBackground => IsWordExactMatch ? MatchBackground : IsConflict ? ConflictBackground : Brushes.Transparent;
-    public IBrush WordForeground => IsWordExactMatch ? MatchForeground : Brushes.Black;
-    public IBrush WordBorderBrush => IsWordExactMatch ? MatchBorderBrush : IsConflict ? ConflictBorderBrush : Brushes.Transparent;
+    public IBrush WordBackground => IsWordExactMatch
+        ? (ThemePalette.IsDark ? MatchBackgroundDark : MatchBackgroundLight)
+        : IsConflict
+            ? (ThemePalette.IsDark ? ConflictBackgroundDark : ConflictBackgroundLight)
+            : Brushes.Transparent;
+
+    public IBrush WordForeground => IsWordExactMatch
+        ? (ThemePalette.IsDark ? MatchForegroundDark : MatchForegroundLight)
+        : (ThemePalette.IsDark ? NormalForegroundDark : NormalForegroundLight);
+
+    public IBrush WordBorderBrush => IsWordExactMatch
+        ? (ThemePalette.IsDark ? MatchBorderBrushDark : MatchBorderBrushLight)
+        : IsConflict
+            ? (ThemePalette.IsDark ? ConflictBorderBrushDark : ConflictBorderBrushLight)
+            : Brushes.Transparent;
+
     public Thickness WordBorderThickness => (IsWordExactMatch || IsConflict) ? new Thickness(1) : new Thickness(0);
     public FontWeight WordFontWeight => IsWordExactMatch ? FontWeight.Bold : FontWeight.Normal;
 
-    public IBrush ReplacementBackground => IsReplacementExactMatch ? MatchBackground : Brushes.Transparent;
-    public IBrush ReplacementForeground => IsReplacementExactMatch ? MatchForeground : Brushes.Black;
-    public IBrush ReplacementBorderBrush => IsReplacementExactMatch ? MatchBorderBrush : Brushes.Transparent;
+    public IBrush ReplacementBackground => IsReplacementExactMatch
+        ? (ThemePalette.IsDark ? MatchBackgroundDark : MatchBackgroundLight)
+        : Brushes.Transparent;
+
+    public IBrush ReplacementForeground => IsReplacementExactMatch
+        ? (ThemePalette.IsDark ? MatchForegroundDark : MatchForegroundLight)
+        : (ThemePalette.IsDark ? NormalForegroundDark : NormalForegroundLight);
+
+    public IBrush ReplacementBorderBrush => IsReplacementExactMatch
+        ? (ThemePalette.IsDark ? MatchBorderBrushDark : MatchBorderBrushLight)
+        : Brushes.Transparent;
+
     public Thickness ReplacementBorderThickness => IsReplacementExactMatch ? new Thickness(1) : new Thickness(0);
     public FontWeight ReplacementFontWeight => IsReplacementExactMatch ? FontWeight.Bold : FontWeight.Normal;
+
+    public void RefreshTheme()
+    {
+        OnPropertyChanged(nameof(WordBackground));
+        OnPropertyChanged(nameof(WordForeground));
+        OnPropertyChanged(nameof(WordBorderBrush));
+        OnPropertyChanged(nameof(ReplacementBackground));
+        OnPropertyChanged(nameof(ReplacementForeground));
+        OnPropertyChanged(nameof(ReplacementBorderBrush));
+    }
 }

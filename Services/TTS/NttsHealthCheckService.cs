@@ -18,21 +18,34 @@ namespace TtsStreamSupporter.Services;
 /// </summary>
 public partial class NttsHealthCheckService : ObservableObject, IDisposable
 {
-    private static readonly IBrush GreenBg = Brush.Parse("#E8F5E9");
+    private enum VisualStateKind { Gray, Green, Orange, Red }
+
+    private static readonly IBrush GreenBgLight = Brush.Parse("#E8F5E9");
     private static readonly IBrush GreenBorder = Brush.Parse("#4CAF50");
-    private static readonly IBrush GreenFg = Brush.Parse("#2E7D32");
+    private static readonly IBrush GreenFgLight = Brush.Parse("#2E7D32");
+    private static readonly IBrush GreenBgDark = Brush.Parse("#1B3324");
+    private static readonly IBrush GreenFgDark = Brush.Parse("#81C784");
 
-    private static readonly IBrush OrangeBg = Brush.Parse("#FFF3E0");
+    private static readonly IBrush OrangeBgLight = Brush.Parse("#FFF3E0");
     private static readonly IBrush OrangeBorder = Brush.Parse("#FF9800");
-    private static readonly IBrush OrangeFg = Brush.Parse("#E65100");
+    private static readonly IBrush OrangeFgLight = Brush.Parse("#E65100");
+    private static readonly IBrush OrangeBgDark = Brush.Parse("#3B2A14");
+    private static readonly IBrush OrangeFgDark = Brush.Parse("#FFB74D");
 
-    private static readonly IBrush RedBg = Brush.Parse("#FFEBEE");
+    private static readonly IBrush RedBgLight = Brush.Parse("#FFEBEE");
     private static readonly IBrush RedBorder = Brush.Parse("#EF5350");
-    private static readonly IBrush RedFg = Brush.Parse("#C62828");
+    private static readonly IBrush RedFgLight = Brush.Parse("#C62828");
+    private static readonly IBrush RedBgDark = Brush.Parse("#3B1C20");
+    private static readonly IBrush RedFgDark = Brush.Parse("#EF9A9A");
 
-    private static readonly IBrush GrayBg = Brush.Parse("#F5F5F5");
-    private static readonly IBrush GrayBorder = Brush.Parse("#BDBDBD");
-    private static readonly IBrush GrayFg = Brush.Parse("#616161");
+    private static readonly IBrush GrayBgLight = Brush.Parse("#F5F5F5");
+    private static readonly IBrush GrayBorderLight = Brush.Parse("#BDBDBD");
+    private static readonly IBrush GrayFgLight = Brush.Parse("#616161");
+    private static readonly IBrush GrayBgDark = Brush.Parse("#262B35");
+    private static readonly IBrush GrayBorderDark = Brush.Parse("#4A5568");
+    private static readonly IBrush GrayFgDark = Brush.Parse("#A0AEC0");
+
+    private VisualStateKind _currentVisualKind = VisualStateKind.Gray;
 
     private readonly SettingsService _settings;
     private readonly object _lock = new();
@@ -62,13 +75,13 @@ public partial class NttsHealthCheckService : ObservableObject, IDisposable
     private string _statusIcon = "🔄";
 
     [ObservableProperty]
-    private IBrush _statusBackgroundBrush = GrayBg;
+    private IBrush _statusBackgroundBrush = GrayBgLight;
 
     [ObservableProperty]
-    private IBrush _statusBorderBrush = GrayBorder;
+    private IBrush _statusBorderBrush = GrayBorderLight;
 
     [ObservableProperty]
-    private IBrush _statusForegroundBrush = GrayFg;
+    private IBrush _statusForegroundBrush = GrayFgLight;
 
     [ObservableProperty]
     private bool _isEmergencyActive;
@@ -89,6 +102,12 @@ public partial class NttsHealthCheckService : ObservableObject, IDisposable
     public NttsHealthCheckService(SettingsService settings)
     {
         _settings = settings;
+        ApplyVisualBrushes(VisualStateKind.Gray);
+
+        ThemePalette.ThemeChanged += () =>
+        {
+            Dispatcher.UIThread.Post(() => ApplyVisualBrushes(_currentVisualKind));
+        };
 
         // Если включен периодический пинг в настройках, запускаем его сразу
         if (_settings.Settings.NttsPeriodicPingEnabled)
@@ -200,33 +219,55 @@ public partial class NttsHealthCheckService : ObservableObject, IDisposable
         {
             StatusIcon = "✔";
             StatusText = "NTTS: основной ✔, запасной ✔";
-            StatusBackgroundBrush = GreenBg;
-            StatusBorderBrush = GreenBorder;
-            StatusForegroundBrush = GreenFg;
+            ApplyVisualBrushes(VisualStateKind.Green);
         }
         else if (primaryOk && !fallbackOk)
         {
             StatusIcon = "⚠";
             StatusText = "NTTS: основной ✔, запасной ❌";
-            StatusBackgroundBrush = OrangeBg;
-            StatusBorderBrush = OrangeBorder;
-            StatusForegroundBrush = OrangeFg;
+            ApplyVisualBrushes(VisualStateKind.Orange);
         }
         else if (!primaryOk && fallbackOk)
         {
             StatusIcon = "⚠";
             StatusText = "NTTS: основной ❌, запасной ✔";
-            StatusBackgroundBrush = OrangeBg;
-            StatusBorderBrush = OrangeBorder;
-            StatusForegroundBrush = OrangeFg;
+            ApplyVisualBrushes(VisualStateKind.Orange);
         }
         else
         {
             StatusIcon = "❌";
             StatusText = "NTTS: оба сервера недоступны ❌";
-            StatusBackgroundBrush = RedBg;
-            StatusBorderBrush = RedBorder;
-            StatusForegroundBrush = RedFg;
+            ApplyVisualBrushes(VisualStateKind.Red);
+        }
+    }
+
+    private void ApplyVisualBrushes(VisualStateKind kind)
+    {
+        _currentVisualKind = kind;
+        bool dark = ThemePalette.IsDark;
+
+        switch (kind)
+        {
+            case VisualStateKind.Green:
+                StatusBackgroundBrush = dark ? GreenBgDark : GreenBgLight;
+                StatusBorderBrush = GreenBorder;
+                StatusForegroundBrush = dark ? GreenFgDark : GreenFgLight;
+                break;
+            case VisualStateKind.Orange:
+                StatusBackgroundBrush = dark ? OrangeBgDark : OrangeBgLight;
+                StatusBorderBrush = OrangeBorder;
+                StatusForegroundBrush = dark ? OrangeFgDark : OrangeFgLight;
+                break;
+            case VisualStateKind.Red:
+                StatusBackgroundBrush = dark ? RedBgDark : RedBgLight;
+                StatusBorderBrush = RedBorder;
+                StatusForegroundBrush = dark ? RedFgDark : RedFgLight;
+                break;
+            default:
+                StatusBackgroundBrush = dark ? GrayBgDark : GrayBgLight;
+                StatusBorderBrush = dark ? GrayBorderDark : GrayBorderLight;
+                StatusForegroundBrush = dark ? GrayFgDark : GrayFgLight;
+                break;
         }
     }
 
@@ -253,9 +294,7 @@ public partial class NttsHealthCheckService : ObservableObject, IDisposable
 
             StatusIcon = "🔄";
             StatusText = "NTTS: серверы не отвечают! Пинг через 10 с...";
-            StatusBackgroundBrush = OrangeBg;
-            StatusBorderBrush = OrangeBorder;
-            StatusForegroundBrush = OrangeFg;
+            ApplyVisualBrushes(VisualStateKind.Orange);
 
             _emergencyCts?.Cancel();
             _emergencyCts?.Dispose();

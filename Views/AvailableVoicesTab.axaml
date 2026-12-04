@@ -7,8 +7,8 @@
 
     <UserControl.Styles>
         <Style Selector="Border.section">
-            <Setter Property="Background" Value="#FAFAFA"/>
-            <Setter Property="BorderBrush" Value="#E2E2E2"/>
+            <Setter Property="Background" Value="{DynamicResource AppCardBackground}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AppCardBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="12"/>
             <Setter Property="Margin" Value="6"/>
@@ -19,12 +19,12 @@
         <Style Selector="TextBlock.sectionTitle">
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="FontWeight" Value="Bold"/>
-            <Setter Property="Foreground" Value="#333333"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppTextPrimary}"/>
         </Style>
 
         <Style Selector="Border.item">
-            <Setter Property="Background" Value="White"/>
-            <Setter Property="BorderBrush" Value="#E6E6E6"/>
+            <Setter Property="Background" Value="{DynamicResource AppItemBackground}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AppItemBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="8"/>
             <Setter Property="Padding" Value="10,8"/>
@@ -37,12 +37,12 @@
         </Style>
 
         <Style Selector="ListBoxItem:selected /template/ ContentPresenter Border.item">
-            <Setter Property="Background" Value="#EEF6DA"/>
-            <Setter Property="BorderBrush" Value="#B8D24A"/>
+            <Setter Property="Background" Value="{DynamicResource AppItemSelectedBackground}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AppItemSelectedBorder}"/>
         </Style>
 
         <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter Border.item">
-            <Setter Property="Background" Value="#F4F9E8"/>
+            <Setter Property="Background" Value="{DynamicResource AppItemHoverBackground}"/>
         </Style>
     </UserControl.Styles>
 
@@ -56,7 +56,7 @@
                            Text="Команда смены голоса:"
                            FontWeight="SemiBold"
                            FontSize="12"
-                           Foreground="#344054"
+                           Foreground="{DynamicResource AppTextPrimary}"
                            VerticalAlignment="Center"/>
                 <TextBox Grid.Column="1"
                          Text="{Binding VoiceChangeCommand}"
@@ -64,14 +64,14 @@
                          ToolTip.Tip="Команда, которую зрители пишут в чат для смены голоса. Формат: [команда] [название голоса]"/>
 
                 <!-- Разделитель -->
-                <Border Grid.Column="2" Width="1" Background="#E0E0E0" Margin="6,2"/>
+                <Border Grid.Column="2" Width="1" Background="{DynamicResource AppSeparatorBrush}" Margin="6,2"/>
 
                 <!-- Поиск -->
                 <TextBlock Grid.Column="3"
                            Text="Поиск:"
                            FontWeight="SemiBold"
                            FontSize="12"
-                           Foreground="#344054"
+                           Foreground="{DynamicResource AppTextPrimary}"
                            VerticalAlignment="Center"/>
                 <TextBox Grid.Column="4"
                          Text="{Binding SearchText}"
@@ -89,7 +89,7 @@
                 <TextBlock Grid.Column="6"
                            Text="{Binding VoicesCountText}"
                            FontSize="11"
-                           Foreground="#667085"
+                           Foreground="{DynamicResource AppTextMuted}"
                            VerticalAlignment="Center"
                            Margin="4,0,0,0"/>
             </Grid>
@@ -140,7 +140,7 @@
                                                Text="{Binding Name}"
                                                FontSize="12"
                                                FontWeight="SemiBold"
-                                               Foreground="#2E2E2E"
+                                               Foreground="{DynamicResource AppTextPrimary}"
                                                VerticalAlignment="Center"
                                                TextWrapping="Wrap"/>
 
@@ -149,7 +149,7 @@
                                         <TextBlock Grid.Column="0"
                                                    Text="Громкость"
                                                    FontSize="11"
-                                                   Foreground="#555555"
+                                                   Foreground="{DynamicResource AppTextSecondary}"
                                                    VerticalAlignment="Center"/>
                                         <Slider Grid.Column="1"
                                                 Minimum="0"
@@ -169,7 +169,7 @@
                                         <TextBlock Grid.Column="0"
                                                    Text="Скорость"
                                                    FontSize="11"
-                                                   Foreground="#555555"
+                                                   Foreground="{DynamicResource AppTextSecondary}"
                                                    VerticalAlignment="Center"/>
                                         <Slider Grid.Column="1"
                                                 Minimum="-10"
@@ -234,13 +234,13 @@
                     <CheckBox IsChecked="{Binding GroupByEngineInTextBox}"
                               Content="Разделять по движкам (SAPI / PIPER / NTTS)"
                               FontSize="11"
-                              Foreground="#344054"/>
+                              Foreground="{DynamicResource AppTextPrimary}"/>
                 </StackPanel>
 
                 <StackPanel Grid.Row="2" Spacing="2">
                     <TextBlock Text="Голоса построчно (напишите с командой в чат):"
                                FontSize="11"
-                               Foreground="#667085"
+                               Foreground="{DynamicResource AppTextMuted}"
                                TextWrapping="Wrap"/>
                     <TextBlock Text="{Binding CopyStatusText}"
                                FontSize="11"
@@ -256,8 +256,8 @@
                          TextWrapping="NoWrap"
                          FontFamily="Consolas,Menlo,Monospace"
                          FontSize="11"
-                         Background="White"
-                         BorderBrush="#D0D5DD"
+                         Background="{DynamicResource AppItemBackground}"
+                         BorderBrush="{DynamicResource AppItemBorderBrush}"
                          ScrollViewer.VerticalScrollBarVisibility="Auto"
                          ScrollViewer.HorizontalScrollBarVisibility="Auto"
                          VerticalContentAlignment="Top"/>

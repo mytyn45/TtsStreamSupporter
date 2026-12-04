@@ -49,6 +49,17 @@ public partial class LogsTabViewModel : ViewModelBase
         // Подписка на добавление новых логов
         _logService.LogAdded += OnLogAdded;
         _logService.LogsCleared += OnLogsCleared;
+
+        ThemePalette.ThemeChanged += () =>
+        {
+            Dispatcher.UIThread.Post(() =>
+            {
+                foreach (var entry in FilteredLogs)
+                {
+                    entry.RefreshTheme();
+                }
+            });
+        };
     }
 
     private void OnLogAdded(LogEntry entry)

@@ -9,8 +9,8 @@
 
         <!-- Общий стиль для карточек-секций -->
         <Style Selector="Border.section">
-            <Setter Property="Background" Value="#FAFAFA"/>
-            <Setter Property="BorderBrush" Value="#E2E2E2"/>
+            <Setter Property="Background" Value="{DynamicResource AppCardBackground}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AppCardBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="14"/>
             <Setter Property="Margin" Value="8"/>
@@ -22,14 +22,14 @@
         <Style Selector="TextBlock.sectionTitle">
             <Setter Property="FontSize" Value="15"/>
             <Setter Property="FontWeight" Value="Bold"/>
-            <Setter Property="Foreground" Value="#333333"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppTextPrimary}"/>
             <Setter Property="Margin" Value="2,0,0,10"/>
         </Style>
 
         <!-- Карточка элемента списка -->
         <Style Selector="Border.item">
-            <Setter Property="Background" Value="White"/>
-            <Setter Property="BorderBrush" Value="#E6E6E6"/>
+            <Setter Property="Background" Value="{DynamicResource AppItemBackground}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AppItemBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="10"/>
             <Setter Property="Padding" Value="10"/>
@@ -49,12 +49,12 @@
 
         <!-- Голоса: выделение / наведение -->
         <Style Selector="ListBoxItem:selected /template/ ContentPresenter Border.item">
-            <Setter Property="Background" Value="#EEF6DA"/>
-            <Setter Property="BorderBrush" Value="#B8D24A"/>
+            <Setter Property="Background" Value="{DynamicResource AppItemSelectedBackground}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AppItemSelectedBorder}"/>
         </Style>
 
         <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter Border.item">
-            <Setter Property="Background" Value="#F4F9E8"/>
+            <Setter Property="Background" Value="{DynamicResource AppItemHoverBackground}"/>
         </Style>
 
         <!-- Поле поиска -->
@@ -62,8 +62,8 @@
             <Setter Property="CornerRadius" Value="10"/>
             <Setter Property="Padding" Value="10,8"/>
             <Setter Property="Margin" Value="0,0,0,10"/>
-            <Setter Property="Background" Value="White"/>
-            <Setter Property="BorderBrush" Value="#DADADA"/>
+            <Setter Property="Background" Value="{DynamicResource AppItemBackground}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AppItemBorderBrush}"/>
         </Style>
 
         <!-- Тумблер вкл/выкл -->
@@ -79,7 +79,7 @@
         </Style>
 
         <Style Selector="ToggleButton.enableToggle:unchecked">
-            <Setter Property="Background" Value="#BDBDBD"/>
+            <Setter Property="Background" Value="#64748B"/>
             <Setter Property="Foreground" Value="#FFFFFF"/>
             <Setter Property="Content" Value="Отключен"/>
         </Style>
@@ -119,7 +119,7 @@
                                                Text="{Binding Name}"
                                                FontSize="13"
                                                FontWeight="SemiBold"
-                                               Foreground="#2E2E2E"
+                                               Foreground="{DynamicResource AppTextPrimary}"
                                                VerticalAlignment="Center"
                                                TextWrapping="Wrap"
                                                Margin="0,5,8,0"/>
@@ -132,7 +132,7 @@
                                         <TextBlock Grid.Column="0"
                                                    Text="Громкость"
                                                    FontSize="11"
-                                                   Foreground="#666666"
+                                                   Foreground="{DynamicResource AppTextSecondary}"
                                                    VerticalAlignment="Center"
                                                    Margin="0,0,5,0"/>
 
@@ -161,7 +161,7 @@
                                         <TextBlock Grid.Column="0"
                                                    Text="Скорость"
                                                    FontSize="11"
-                                                   Foreground="#666666"
+                                                   Foreground="{DynamicResource AppTextSecondary}"
                                                    VerticalAlignment="Center"
                                                    Margin="0,0,5,0"/>
 
@@ -238,11 +238,11 @@
 
                     <ListBox.Styles>
                         <Style Selector="ListBoxItem:selected /template/ ContentPresenter Border.item">
-                            <Setter Property="Background" Value="#DCEBFA"/>
-                            <Setter Property="BorderBrush" Value="#5A9CDB"/>
+                            <Setter Property="Background" Value="{DynamicResource AppAssignSelectedBackground}"/>
+                            <Setter Property="BorderBrush" Value="{DynamicResource AppAssignSelectedBorder}"/>
                         </Style>
                         <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter Border.item">
-                            <Setter Property="Background" Value="#EEF5FC"/>
+                            <Setter Property="Background" Value="{DynamicResource AppAssignHoverBackground}"/>
                         </Style>
                     </ListBox.Styles>
 
@@ -257,13 +257,13 @@
                                                Text="{Binding Platform}"
                                                FontSize="13"
                                                FontWeight="SemiBold"
-                                               Foreground="#2E2E2E"
+                                               Foreground="{DynamicResource AppTextPrimary}"
                                                VerticalAlignment="Center"/>
 
                                     <TextBlock Grid.Column="1"
                                                Text="{Binding Username}"
                                                FontSize="13"
-                                               Foreground="#555555"
+                                               Foreground="{DynamicResource AppTextSecondary}"
                                                VerticalAlignment="Center"
                                                Margin="10,0"/>
 

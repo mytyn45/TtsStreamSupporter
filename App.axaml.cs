@@ -19,6 +19,11 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
+        ThemePalette.Attach(this);
+
+        var settings = Program.Services.GetRequiredService<SettingsService>();
+        ThemePalette.SetDarkTheme(settings.Settings.IsDarkTheme);
+
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var mainWindow = new MainWindow

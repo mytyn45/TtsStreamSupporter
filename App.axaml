@@ -1,39 +1,150 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="TtsStreamSupporter.App"
-             RequestedThemeVariant="Default">
-             <!-- "Default" ThemeVariant follows system theme variant. "Dark" or "Light" are other available options. -->
+             RequestedThemeVariant="Light">
+
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <!-- Светлая тема -->
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="AppCardBackground" Color="#FAFAFA"/>
+                    <SolidColorBrush x:Key="AppCardBorderBrush" Color="#E2E2E2"/>
+                    <SolidColorBrush x:Key="AppItemBackground" Color="#FFFFFF"/>
+                    <SolidColorBrush x:Key="AppItemBorderBrush" Color="#E0E0E0"/>
+                    <SolidColorBrush x:Key="AppSeparatorBrush" Color="#E6E6E6"/>
+
+                    <SolidColorBrush x:Key="AppItemHoverBackground" Color="#F4F9E8"/>
+                    <SolidColorBrush x:Key="AppItemSelectedBackground" Color="#EEF6DA"/>
+                    <SolidColorBrush x:Key="AppItemSelectedBorder" Color="#B8D24A"/>
+
+                    <SolidColorBrush x:Key="AppAssignHoverBackground" Color="#EEF5FC"/>
+                    <SolidColorBrush x:Key="AppAssignSelectedBackground" Color="#DCEBFA"/>
+                    <SolidColorBrush x:Key="AppAssignSelectedBorder" Color="#5A9CDB"/>
+
+                    <SolidColorBrush x:Key="AppTextPrimary" Color="#222222"/>
+                    <SolidColorBrush x:Key="AppTextSecondary" Color="#555555"/>
+                    <SolidColorBrush x:Key="AppTextMuted" Color="#757575"/>
+
+                    <SolidColorBrush x:Key="AppBtnBackground" Color="#F2F4F7"/>
+                    <SolidColorBrush x:Key="AppBtnBorderBrush" Color="#D0D5DD"/>
+                    <SolidColorBrush x:Key="AppBtnForeground" Color="#344054"/>
+
+                    <SolidColorBrush x:Key="AppBtnHoverBackground" Color="#E4E7EC"/>
+                    <SolidColorBrush x:Key="AppBtnHoverBorderBrush" Color="#98A2B3"/>
+                    <SolidColorBrush x:Key="AppBtnHoverForeground" Color="#1D2939"/>
+
+                    <SolidColorBrush x:Key="AppBtnPressedBackground" Color="#D0D5DD"/>
+                    <SolidColorBrush x:Key="AppBtnPressedBorderBrush" Color="#667085"/>
+                    <SolidColorBrush x:Key="AppBtnPressedForeground" Color="#101828"/>
+
+                    <SolidColorBrush x:Key="AppBtnDisabledBackground" Color="#F9FAFB"/>
+                    <SolidColorBrush x:Key="AppBtnDisabledBorderBrush" Color="#EAECF0"/>
+                    <SolidColorBrush x:Key="AppBtnDisabledForeground" Color="#98A2B3"/>
+
+                    <SolidColorBrush x:Key="AppTabSelectedBackground" Color="#EFF5DC"/>
+                    <SolidColorBrush x:Key="AppTabSelectedBorderBrush" Color="#D4E4B8"/>
+                    <SolidColorBrush x:Key="AppTabSelectedForeground" Color="#1A3300"/>
+
+                    <SolidColorBrush x:Key="AppAlertInfoBg" Color="#E3F2FD"/>
+                    <SolidColorBrush x:Key="AppAlertInfoBorder" Color="#2196F3"/>
+                    <SolidColorBrush x:Key="AppAlertInfoFg" Color="#1976D2"/>
+
+                    <SolidColorBrush x:Key="AppAlertWarnBg" Color="#FFF3E0"/>
+                    <SolidColorBrush x:Key="AppAlertWarnBorder" Color="#FF9800"/>
+                    <SolidColorBrush x:Key="AppAlertWarnFg" Color="#E65100"/>
+
+                    <SolidColorBrush x:Key="AppAlertExcBg" Color="#EDE7F6"/>
+                    <SolidColorBrush x:Key="AppAlertExcBorder" Color="#7E57C2"/>
+                    <SolidColorBrush x:Key="AppAlertExcFg" Color="#512DA8"/>
+                </ResourceDictionary>
+
+                <!-- Тёмная тема -->
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="AppCardBackground" Color="#1E222A"/>
+                    <SolidColorBrush x:Key="AppCardBorderBrush" Color="#323846"/>
+                    <SolidColorBrush x:Key="AppItemBackground" Color="#262B35"/>
+                    <SolidColorBrush x:Key="AppItemBorderBrush" Color="#3A4152"/>
+                    <SolidColorBrush x:Key="AppSeparatorBrush" Color="#343B4A"/>
+
+                    <SolidColorBrush x:Key="AppItemHoverBackground" Color="#2F3644"/>
+                    <SolidColorBrush x:Key="AppItemSelectedBackground" Color="#2D3B24"/>
+                    <SolidColorBrush x:Key="AppItemSelectedBorder" Color="#6E8E2E"/>
+
+                    <SolidColorBrush x:Key="AppAssignHoverBackground" Color="#2B3545"/>
+                    <SolidColorBrush x:Key="AppAssignSelectedBackground" Color="#243B55"/>
+                    <SolidColorBrush x:Key="AppAssignSelectedBorder" Color="#4B89DC"/>
+
+                    <SolidColorBrush x:Key="AppTextPrimary" Color="#EAECF0"/>
+                    <SolidColorBrush x:Key="AppTextSecondary" Color="#A0AAB8"/>
+                    <SolidColorBrush x:Key="AppTextMuted" Color="#8490A0"/>
+
+                    <SolidColorBrush x:Key="AppBtnBackground" Color="#2B303C"/>
+                    <SolidColorBrush x:Key="AppBtnBorderBrush" Color="#434B5E"/>
+                    <SolidColorBrush x:Key="AppBtnForeground" Color="#E2E8F0"/>
+
+                    <SolidColorBrush x:Key="AppBtnHoverBackground" Color="#363D4D"/>
+                    <SolidColorBrush x:Key="AppBtnHoverBorderBrush" Color="#5B657D"/>
+                    <SolidColorBrush x:Key="AppBtnHoverForeground" Color="#FFFFFF"/>
+
+                    <SolidColorBrush x:Key="AppBtnPressedBackground" Color="#434B5E"/>
+                    <SolidColorBrush x:Key="AppBtnPressedBorderBrush" Color="#727E99"/>
+                    <SolidColorBrush x:Key="AppBtnPressedForeground" Color="#FFFFFF"/>
+
+                    <SolidColorBrush x:Key="AppBtnDisabledBackground" Color="#1C1F26"/>
+                    <SolidColorBrush x:Key="AppBtnDisabledBorderBrush" Color="#2C313C"/>
+                    <SolidColorBrush x:Key="AppBtnDisabledForeground" Color="#5C6475"/>
+
+                    <SolidColorBrush x:Key="AppTabSelectedBackground" Color="#2E3D23"/>
+                    <SolidColorBrush x:Key="AppTabSelectedBorderBrush" Color="#55733E"/>
+                    <SolidColorBrush x:Key="AppTabSelectedForeground" Color="#D8F3B8"/>
+
+                    <SolidColorBrush x:Key="AppAlertInfoBg" Color="#1A2D42"/>
+                    <SolidColorBrush x:Key="AppAlertInfoBorder" Color="#2196F3"/>
+                    <SolidColorBrush x:Key="AppAlertInfoFg" Color="#64B5F6"/>
+
+                    <SolidColorBrush x:Key="AppAlertWarnBg" Color="#3B2A14"/>
+                    <SolidColorBrush x:Key="AppAlertWarnBorder" Color="#F57C00"/>
+                    <SolidColorBrush x:Key="AppAlertWarnFg" Color="#FFB74D"/>
+
+                    <SolidColorBrush x:Key="AppAlertExcBg" Color="#2D2240"/>
+                    <SolidColorBrush x:Key="AppAlertExcBorder" Color="#9575CD"/>
+                    <SolidColorBrush x:Key="AppAlertExcFg" Color="#D1C4E9"/>
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
 
     <Application.Styles>
         <FluentTheme />
 
-        <!-- Базовый стиль для кнопок, чтобы они четко выделялись на фоне -->
+        <!-- Базовый стиль для кнопок, адаптирующийся под светлую и тёмную тему -->
         <Style Selector="Button:not(.hyperlink)">
-            <Setter Property="Background" Value="#F2F4F7"/>
-            <Setter Property="BorderBrush" Value="#D0D5DD"/>
+            <Setter Property="Background" Value="{DynamicResource AppBtnBackground}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AppBtnBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="5"/>
-            <Setter Property="Foreground" Value="#344054"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppBtnForeground}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Cursor" Value="Hand"/>
         </Style>
 
         <Style Selector="Button:not(.hyperlink):pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#E4E7EC"/>
-            <Setter Property="BorderBrush" Value="#98A2B3"/>
-            <Setter Property="Foreground" Value="#1D2939"/>
+            <Setter Property="Background" Value="{DynamicResource AppBtnHoverBackground}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AppBtnHoverBorderBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppBtnHoverForeground}"/>
         </Style>
 
         <Style Selector="Button:not(.hyperlink):pressed /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#D0D5DD"/>
-            <Setter Property="BorderBrush" Value="#667085"/>
-            <Setter Property="Foreground" Value="#101828"/>
+            <Setter Property="Background" Value="{DynamicResource AppBtnPressedBackground}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AppBtnPressedBorderBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppBtnPressedForeground}"/>
         </Style>
 
         <Style Selector="Button:not(.hyperlink):disabled /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#F9FAFB"/>
-            <Setter Property="BorderBrush" Value="#EAECF0"/>
-            <Setter Property="Foreground" Value="#98A2B3"/>
+            <Setter Property="Background" Value="{DynamicResource AppBtnDisabledBackground}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AppBtnDisabledBorderBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppBtnDisabledForeground}"/>
         </Style>
     </Application.Styles>
 </Application>

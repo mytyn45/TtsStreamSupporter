@@ -54,4 +54,5 @@ public class AppSettings
     public int TtsDelayTime { get; set; } = 0;
 
     public bool RemoveEmoji { get; set; }
+    public bool IsDarkTheme { get; set; }
 }

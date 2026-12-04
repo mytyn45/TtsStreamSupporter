@@ -1,6 +1,7 @@
 using System;
 using Avalonia;
 using Avalonia.Media;
+using CommunityToolkit.Mvvm.ComponentModel;
 using Serilog.Events;
 
 namespace TtsStreamSupporter.Services;
@@ -14,25 +15,17 @@ public enum LogSourceService
     Bluestar
 }
 
-public class LogEntry
+public class LogEntry : ObservableObject
 {
     // =========================================================
     // БЕЙДЖИ СЕРВИСОВ
     // =========================================================
 
-    // Twitch - фиолетовый
     private static readonly IBrush TwitchBackground = Brush.Parse("#9146FF");
-    private static readonly IBrush TwitchForeground = Brushes.White;
-
-    // GoodGame - #233056
     private static readonly IBrush GoodGameBackground = Brush.Parse("#233056");
-    private static readonly IBrush GoodGameForeground = Brushes.White;
-
-    // Kick - ярко-зелёный (#00E701 / #53FC18)
     private static readonly IBrush KickBackground = Brush.Parse("#00E701");
     private static readonly IBrush KickForeground = Brushes.Black;
 
-    // Bluestar - половина синего, половина оранжевого (LinearGradient с резким переходом 50/50)
     private static readonly IBrush BluestarBackground = new LinearGradientBrush
     {
         StartPoint = new RelativePoint(0, 0.5, RelativeUnit.Relative),
@@ -45,36 +38,48 @@ public class LogEntry
             new GradientStop(Color.Parse("#FF8C00"), 1.0)
         }
     };
-    private static readonly IBrush BluestarForeground = Brushes.White;
 
-    // Общие / Системные
     private static readonly IBrush GeneralBackground = Brush.Parse("#6C757D");
-    private static readonly IBrush GeneralForeground = Brushes.White;
 
     // =========================================================
-    // ЦВЕТА УРОВНЕЙ ЛОГОВ (ВАЖНЫЕ = ЖЁЛТЫЙ, КРИТИЧЕСКИЕ = КРАСНЫЙ)
+    // ЦВЕТА УРОВНЕЙ ЛОГОВ (СВЕТЛАЯ И ТЁМНАЯ ТЕМА)
     // =========================================================
 
     // Важные (Warning) - Жёлтый / Янтарный
-    private static readonly IBrush WarningRowBackground = Brush.Parse("#FFFDE7");
-    private static readonly IBrush WarningRowBorderBrush = Brush.Parse("#FBC02D");
-    private static readonly IBrush WarningTextForeground = Brush.Parse("#78350F");
+    private static readonly IBrush WarningRowBgLight = Brush.Parse("#FFFDE7");
+    private static readonly IBrush WarningRowBorderLight = Brush.Parse("#FBC02D");
+    private static readonly IBrush WarningTextFgLight = Brush.Parse("#78350F");
+
+    private static readonly IBrush WarningRowBgDark = Brush.Parse("#382E14");
+    private static readonly IBrush WarningRowBorderDark = Brush.Parse("#D97706");
+    private static readonly IBrush WarningTextFgDark = Brush.Parse("#FDE68A");
+
     private static readonly IBrush WarningBadgeBackground = Brush.Parse("#F59E0B");
     private static readonly IBrush WarningBadgeForeground = Brushes.White;
 
     // Критические (Error / Fatal) - Красный
-    private static readonly IBrush ErrorRowBackground = Brush.Parse("#FFEBEE");
-    private static readonly IBrush ErrorRowBorderBrush = Brush.Parse("#EF5350");
-    private static readonly IBrush ErrorTextForeground = Brush.Parse("#991B1B");
+    private static readonly IBrush ErrorRowBgLight = Brush.Parse("#FFEBEE");
+    private static readonly IBrush ErrorRowBorderLight = Brush.Parse("#EF5350");
+    private static readonly IBrush ErrorTextFgLight = Brush.Parse("#991B1B");
+
+    private static readonly IBrush ErrorRowBgDark = Brush.Parse("#3B1A1E");
+    private static readonly IBrush ErrorRowBorderDark = Brush.Parse("#DC2626");
+    private static readonly IBrush ErrorTextFgDark = Brush.Parse("#FCA5A5");
+
     private static readonly IBrush ErrorBadgeBackground = Brush.Parse("#DC2626");
     private static readonly IBrush ErrorBadgeForeground = Brushes.White;
 
     // Обычные (Information / Debug / Verbose)
     private static readonly IBrush NormalRowBackground = Brushes.Transparent;
-    private static readonly IBrush NormalRowBorderBrush = Brush.Parse("#E5E7EB");
-    private static readonly IBrush NormalTextForeground = Brush.Parse("#1F2937");
-    private static readonly IBrush NormalBadgeBackground = Brush.Parse("#E5E7EB");
-    private static readonly IBrush NormalBadgeForeground = Brush.Parse("#4B5563");
+    private static readonly IBrush NormalRowBorderLight = Brush.Parse("#E5E7EB");
+    private static readonly IBrush NormalTextFgLight = Brush.Parse("#1F2937");
+    private static readonly IBrush NormalBadgeBgLight = Brush.Parse("#E5E7EB");
+    private static readonly IBrush NormalBadgeFgLight = Brush.Parse("#4B5563");
+
+    private static readonly IBrush NormalRowBorderDark = Brush.Parse("#323846");
+    private static readonly IBrush NormalTextFgDark = Brush.Parse("#E5E7EB");
+    private static readonly IBrush NormalBadgeBgDark = Brush.Parse("#343B4A");
+    private static readonly IBrush NormalBadgeFgDark = Brush.Parse("#CBD5E1");
 
     public DateTime Timestamp { get; init; } = DateTime.Now;
     public LogEventLevel Level { get; init; } = LogEventLevel.Information;
@@ -120,38 +125,47 @@ public class LogEntry
 
     public IBrush RowBackground => Level switch
     {
-        LogEventLevel.Fatal or LogEventLevel.Error => ErrorRowBackground,
-        LogEventLevel.Warning => WarningRowBackground,
+        LogEventLevel.Fatal or LogEventLevel.Error => ThemePalette.IsDark ? ErrorRowBgDark : ErrorRowBgLight,
+        LogEventLevel.Warning => ThemePalette.IsDark ? WarningRowBgDark : WarningRowBgLight,
         _ => NormalRowBackground
     };
 
     public IBrush RowBorderBrush => Level switch
     {
-        LogEventLevel.Fatal or LogEventLevel.Error => ErrorRowBorderBrush,
-        LogEventLevel.Warning => WarningRowBorderBrush,
-        _ => NormalRowBorderBrush
+        LogEventLevel.Fatal or LogEventLevel.Error => ThemePalette.IsDark ? ErrorRowBorderDark : ErrorRowBorderLight,
+        LogEventLevel.Warning => ThemePalette.IsDark ? WarningRowBorderDark : WarningRowBorderLight,
+        _ => ThemePalette.IsDark ? NormalRowBorderDark : NormalRowBorderLight
     };
 
     public IBrush TextForeground => Level switch
     {
-        LogEventLevel.Fatal or LogEventLevel.Error => ErrorTextForeground,
-        LogEventLevel.Warning => WarningTextForeground,
-        _ => NormalTextForeground
+        LogEventLevel.Fatal or LogEventLevel.Error => ThemePalette.IsDark ? ErrorTextFgDark : ErrorTextFgLight,
+        LogEventLevel.Warning => ThemePalette.IsDark ? WarningTextFgDark : WarningTextFgLight,
+        _ => ThemePalette.IsDark ? NormalTextFgDark : NormalTextFgLight
     };
 
     public IBrush LevelBadgeBackground => Level switch
     {
         LogEventLevel.Fatal or LogEventLevel.Error => ErrorBadgeBackground,
         LogEventLevel.Warning => WarningBadgeBackground,
-        _ => NormalBadgeBackground
+        _ => ThemePalette.IsDark ? NormalBadgeBgDark : NormalBadgeBgLight
     };
 
     public IBrush LevelBadgeForeground => Level switch
     {
         LogEventLevel.Fatal or LogEventLevel.Error => ErrorBadgeForeground,
         LogEventLevel.Warning => WarningBadgeForeground,
-        _ => NormalBadgeForeground
+        _ => ThemePalette.IsDark ? NormalBadgeFgDark : NormalBadgeFgLight
     };
+
+    public void RefreshTheme()
+    {
+        OnPropertyChanged(nameof(RowBackground));
+        OnPropertyChanged(nameof(RowBorderBrush));
+        OnPropertyChanged(nameof(TextForeground));
+        OnPropertyChanged(nameof(LevelBadgeBackground));
+        OnPropertyChanged(nameof(LevelBadgeForeground));
+    }
 
     public static LogSourceService DetectService(string message, LogEvent? logEvent = null)
     {
