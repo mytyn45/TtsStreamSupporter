@@ -18,9 +18,13 @@ public partial class IndividualVoicesTabViewModel : ViewModelBase
     private readonly IVoiceDiscoveryService _voiceDiscoveryService;
 
     public ObservableCollection<IndividualVoiceSettings> IndividualVoices => _individualVoiceService.Voices;
+    public ObservableCollection<IndividualVoiceSettings> FilteredIndividualVoices { get; } = new();
     public ObservableCollection<IndividualVoiceSettings> EnabledVoices { get; } = new();
     public ObservableCollection<IndividualVoiceAssignment> IndividualVoiceAssignments => _individualVoiceService.Assignments;
     public ObservableCollection<IndividualVoiceAssignment> FilteredIndividualVoiceAssignments { get; } = new();
+
+    [ObservableProperty]
+    private string _voicesSearchText = string.Empty;
 
     [ObservableProperty]
     private string _searchText = string.Empty;
@@ -43,6 +47,8 @@ public partial class IndividualVoicesTabViewModel : ViewModelBase
             return;
 
         LoadIndividualVoices();
+        _individualVoiceService.Voices.CollectionChanged += (_, _) => RefreshFilteredVoices();
+        RefreshFilteredVoices();
         UpdateEnabledVoices();
         InitializeSelectedVoices();
         RefreshFilteredAssignments();
@@ -167,6 +173,27 @@ public partial class IndividualVoicesTabViewModel : ViewModelBase
         assignment.PropertyChanged += Assignment_PropertyChanged;
 
         RefreshFilteredAssignments();
+    }
+
+    partial void OnVoicesSearchTextChanged(string value)
+    {
+        RefreshFilteredVoices();
+    }
+
+    private void RefreshFilteredVoices()
+    {
+        FilteredIndividualVoices.Clear();
+
+        string query = VoicesSearchText?.Trim() ?? string.Empty;
+        foreach (var voice in IndividualVoices)
+        {
+            if (string.IsNullOrEmpty(query) ||
+                voice.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                voice.Engine.Contains(query, StringComparison.OrdinalIgnoreCase))
+            {
+                FilteredIndividualVoices.Add(voice);
+            }
+        }
     }
 
     partial void OnSearchTextChanged(string value)

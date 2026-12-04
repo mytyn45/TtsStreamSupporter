@@ -51,15 +51,15 @@
         </Style>
     </UserControl.Styles>
 
-    <ScrollViewer x:Name="TtsScrollViewer"
-                  VerticalScrollBarVisibility="Auto"
-                  HorizontalScrollBarVisibility="Disabled"
-                  IsScrollInertiaEnabled="True">
+    <Grid ColumnDefinitions="360,*" ColumnSpacing="10" Margin="8" VerticalAlignment="Stretch">
 
-        <Grid ColumnDefinitions="360,*" ColumnSpacing="10" Margin="8">
-
-            <!-- ================= ЛЕВАЯ КОЛОНКА (Озвучка, Эффекты, Команды, Piper) ================= -->
-            <StackPanel Grid.Column="0" Spacing="8">
+        <!-- ================= ЛЕВАЯ КОЛОНКА (Озвучка, Эффекты, Команды, Piper) ================= -->
+        <ScrollViewer x:Name="TtsScrollViewer"
+                      Grid.Column="0"
+                      VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled"
+                      IsScrollInertiaEnabled="True">
+            <StackPanel Spacing="8">
 
                 <!-- Карточка 1: Голос и Звуковые эффекты -->
                 <Border Classes="card">
@@ -214,10 +214,11 @@
                 </Border>
 
             </StackPanel>
+        </ScrollViewer>
 
-            <!-- ================= ПРАВАЯ КОЛОНКА (Списки: Замена слов, Замена символов, Чёрный список) ================= -->
-            <Border Grid.Column="1" Classes="card" Padding="8">
-                <TabControl Classes="subTabs">
+        <!-- ================= ПРАВАЯ КОЛОНКА (Списки: Замена слов, Замена символов, Чёрный список, Исключения) ================= -->
+        <Border Grid.Column="1" Classes="card" Padding="8" VerticalAlignment="Stretch">
+            <TabControl Classes="subTabs" VerticalAlignment="Stretch">
 
                     <!-- Вкладка 1: Замена слов -->
                     <TabItem Header="Замена слов">
@@ -372,7 +373,8 @@
                                 <ListBox ItemsSource="{Binding FilteredWordReplacements}"
                                          SelectedItem="{Binding SelectedWordReplacementItem}"
                                          DoubleTapped="OnWordReplacementsDoubleTapped"
-                                         MinHeight="280"
+                                         MinHeight="175"
+                                         VerticalAlignment="Stretch"
                                          ScrollViewer.VerticalScrollBarVisibility="Auto"
                                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                          ScrollViewer.IsScrollInertiaEnabled="True">
@@ -533,7 +535,8 @@
                                 <ListBox ItemsSource="{Binding FilteredCharWordReplacements}"
                                          SelectedItem="{Binding SelectedCharReplacementItem}"
                                          DoubleTapped="OnCharReplacementsDoubleTapped"
-                                         MinHeight="280"
+                                         MinHeight="175"
+                                         VerticalAlignment="Stretch"
                                          ScrollViewer.VerticalScrollBarVisibility="Auto"
                                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                          ScrollViewer.IsScrollInertiaEnabled="True">
@@ -630,7 +633,8 @@
                                     ClipToBounds="True">
                                 <ListBox ItemsSource="{Binding ListBoxItemSourceBlacklist}"
                                          SelectedItem="{Binding SelectedBlacklistItem}"
-                                         MinHeight="280"
+                                         MinHeight="175"
+                                         VerticalAlignment="Stretch"
                                          ScrollViewer.VerticalScrollBarVisibility="Auto"
                                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                          ScrollViewer.IsScrollInertiaEnabled="True">
@@ -678,7 +682,8 @@
                                 <ListBox ItemsSource="{Binding ListBoxItemSourceWordExceptions}"
                                          SelectedItem="{Binding SelectedExceptionWord}"
                                          DoubleTapped="OnWordExceptionsDoubleTapped"
-                                         MinHeight="280"
+                                         MinHeight="175"
+                                         VerticalAlignment="Stretch"
                                          ScrollViewer.VerticalScrollBarVisibility="Auto"
                                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                          ScrollViewer.IsScrollInertiaEnabled="True">
@@ -693,8 +698,7 @@
                     </TabItem>
 
                 </TabControl>
-            </Border>
+        </Border>
 
-        </Grid>
-    </ScrollViewer>
+    </Grid>
 </UserControl>

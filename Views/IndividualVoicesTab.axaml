@@ -12,18 +12,18 @@
             <Setter Property="Background" Value="{DynamicResource AppCardBackground}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource AppCardBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="14"/>
-            <Setter Property="Margin" Value="8"/>
-            <Setter Property="Padding" Value="14"/>
-            <Setter Property="BoxShadow" Value="0 2 10 0 #14000000"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Margin" Value="6"/>
+            <Setter Property="Padding" Value="10"/>
+            <Setter Property="BoxShadow" Value="0 2 8 0 #12000000"/>
         </Style>
 
         <!-- Заголовок секции -->
         <Style Selector="TextBlock.sectionTitle">
-            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontSize" Value="14"/>
             <Setter Property="FontWeight" Value="Bold"/>
             <Setter Property="Foreground" Value="{DynamicResource AppTextPrimary}"/>
-            <Setter Property="Margin" Value="2,0,0,10"/>
+            <Setter Property="Margin" Value="2,0,0,6"/>
         </Style>
 
         <!-- Карточка элемента списка -->
@@ -31,10 +31,9 @@
             <Setter Property="Background" Value="{DynamicResource AppItemBackground}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource AppItemBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="10"/>
-            <Setter Property="Padding" Value="10"/>
-            <Setter Property="Margin" Value="0,0,0,6"/>
-            <Setter Property="BoxShadow" Value="0 1 3 0 #0F000000"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="Padding" Value="8,4"/>
+            <Setter Property="Margin" Value="0,0,0,3"/>
             <Setter Property="Transitions">
                 <Transitions>
                     <BrushTransition Property="Background" Duration="0:0:0.15"/>
@@ -93,11 +92,31 @@
         <Border Grid.Row="0" Classes="section">
             <DockPanel>
 
-                <TextBlock DockPanel.Dock="Top"
-                           Classes="sectionTitle"
-                           Text="🎙️ Голоса и настройки"/>
+                <Grid DockPanel.Dock="Top" ColumnDefinitions="*,260" Margin="0,0,0,6">
+                    <TextBlock Grid.Column="0"
+                               Classes="sectionTitle"
+                               Text="🎙️ Голоса и настройки"
+                               VerticalAlignment="Center"
+                               Margin="2,0,0,0"/>
 
-                <ListBox ItemsSource="{Binding IndividualVoices}"
+                    <TextBox Grid.Column="1"
+                             PlaceholderText="Поиск голоса..."
+                             Text="{Binding VoicesSearchText, Mode=TwoWay}"
+                             Padding="8,4"
+                             FontSize="12"
+                             CornerRadius="6"
+                             VerticalAlignment="Center">
+                        <TextBox.InnerLeftContent>
+                            <TextBlock Text="🔍"
+                                       Margin="6,0,2,0"
+                                       FontSize="11"
+                                       VerticalAlignment="Center"
+                                       Opacity="0.6"/>
+                        </TextBox.InnerLeftContent>
+                    </TextBox>
+                </Grid>
+
+                <ListBox ItemsSource="{Binding FilteredIndividualVoices}"
                          Background="Transparent"
                          HorizontalAlignment="Stretch"
                          VerticalAlignment="Stretch"
@@ -108,91 +127,65 @@
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="models:IndividualVoiceSettings">
 
-                            <Border Classes="item" MaxHeight="500">
+                            <Border Classes="item">
 
-                                <Grid ColumnDefinitions="130,*,Auto"
-                                      RowDefinitions="Auto,Auto">
+                                <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="10">
 
-                                    <TextBlock Grid.Row="0"
-                                               Grid.Column="0"
-                                               Grid.RowSpan="2"
+                                    <TextBlock Grid.Column="0"
                                                Text="{Binding Name}"
-                                               FontSize="13"
+                                               ToolTip.Tip="{Binding Name}"
+                                               FontSize="12"
                                                FontWeight="SemiBold"
                                                Foreground="{DynamicResource AppTextPrimary}"
                                                VerticalAlignment="Center"
-                                               TextWrapping="Wrap"
-                                               Margin="0,5,8,0"/>
+                                               TextTrimming="CharacterEllipsis"/>
 
-                                    <Grid Grid.Row="0"
-                                          Grid.Column="1"
-                                          ColumnDefinitions="Auto,*,Auto"
-                                          Margin="3,1">
-
-                                        <TextBlock Grid.Column="0"
-                                                   Text="Громкость"
+                                    <!-- Громкость -->
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                        <TextBlock Text="Громк."
                                                    FontSize="11"
                                                    Foreground="{DynamicResource AppTextSecondary}"
-                                                   VerticalAlignment="Center"
-                                                   Margin="0,0,5,0"/>
-
-                                        <Slider Grid.Column="1"
-                                                Minimum="0"
+                                                   VerticalAlignment="Center"/>
+                                        <Slider Minimum="0"
                                                 Maximum="100"
                                                 Value="{Binding Volume}"
-                                                Height="20"
-                                                MinWidth="100"
-                                                HorizontalAlignment="Stretch"/>
-
-                                        <TextBlock Grid.Column="2"
-                                                   Text="{Binding Volume, StringFormat={}{0:0}}"
+                                                Width="105"
+                                                VerticalAlignment="Center"
+                                                ToolTip.Tip="Громкость голоса (0–100)"/>
+                                        <TextBlock Text="{Binding Volume, StringFormat={}{0:0}}"
                                                    FontSize="11"
-                                                   Width="25"
+                                                   Width="24"
                                                    TextAlignment="Right"
-                                                   VerticalAlignment="Center"
-                                                   Margin="5,0,0,0"/>
-                                    </Grid>
+                                                   VerticalAlignment="Center"/>
+                                    </StackPanel>
 
-                                    <Grid Grid.Row="1"
-                                          Grid.Column="1"
-                                          ColumnDefinitions="Auto,*,Auto"
-                                          Margin="3,1">
-
-                                        <TextBlock Grid.Column="0"
-                                                   Text="Скорость"
+                                    <!-- Скорость -->
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                        <TextBlock Text="Скор."
                                                    FontSize="11"
                                                    Foreground="{DynamicResource AppTextSecondary}"
-                                                   VerticalAlignment="Center"
-                                                   Margin="0,0,5,0"/>
-
-                                        <Slider Grid.Column="1"
-                                                Minimum="-10"
+                                                   VerticalAlignment="Center"/>
+                                        <Slider Minimum="-10"
                                                 Maximum="10"
                                                 Value="{Binding Speed}"
-                                                Height="20"
-                                                MinWidth="100"
-                                                HorizontalAlignment="Stretch"/>
-
-                                        <TextBlock Grid.Column="2"
-                                                   Text="{Binding Speed, StringFormat={}{0:0}}"
+                                                Width="105"
+                                                VerticalAlignment="Center"
+                                                ToolTip.Tip="Скорость речи (-10 – +10)"/>
+                                        <TextBlock Text="{Binding Speed, StringFormat={}{0:0}}"
                                                    FontSize="11"
-                                                   Width="25"
+                                                   Width="22"
                                                    TextAlignment="Right"
-                                                   VerticalAlignment="Center"
-                                                   Margin="5,0,0,0"/>
-                                    </Grid>
+                                                   VerticalAlignment="Center"/>
+                                    </StackPanel>
 
-                                    <ToggleButton Grid.Row="0"
-                                                  Grid.RowSpan="2"
-                                                  Grid.Column="2"
+                                    <ToggleButton Grid.Column="3"
                                                   Classes="enableToggle"
                                                   IsChecked="{Binding IsEnabled}"
-                                                  HorizontalAlignment="Center"
+                                                  HorizontalAlignment="Right"
                                                   VerticalAlignment="Center"
-                                                  Margin="8,0,0,0"
-                                                  Padding="8,4"
-                                                  FontSize="12"
-                                                  MinWidth="70"/>
+                                                  Padding="8,3"
+                                                  FontSize="11"
+                                                  MinWidth="68"/>
 
                                 </Grid>
 
