@@ -33,6 +33,8 @@ public class TwitchConnection : ConnectionBase
     }
 
     public event Action<ChatMessageReceived>? MessageReceived;
+    public event Action<string, string, string>? CustomRewardReceived;
+    public event Action<string, string>? HighlightedMessageReceived;
 
     public async Task ReconnectAsync(string? channelName)
     {
@@ -254,28 +256,82 @@ public class TwitchConnection : ConnectionBase
 
             _lastMessageReceivedUtc = DateTime.UtcNow;
 
-            if (message.StartsWith("PING"))
+            ProcessRawIrcLine(message, out string? pongArg, out bool reconnectRequested);
+
+            if (pongArg != null)
             {
-                string pongArg = message.Length > 5 ? message[5..] : ":tmi.twitch.tv";
                 await SendRawLineAsync($"PONG {pongArg}", ct);
                 continue;
             }
 
-            if (message.StartsWith(":tmi.twitch.tv RECONNECT") || message.Equals("RECONNECT", StringComparison.OrdinalIgnoreCase))
+            if (reconnectRequested)
             {
-                Log.Information("Сервер Twitch запросил RECONNECT. Переподключение...");
+                Log.Information("[Twitch] Сервер Twitch запросил RECONNECT. Переподключение...");
                 break;
             }
+        }
+    }
 
-            if (message.Contains(" NOTICE "))
-            {
-                Log.Warning("Twitch NOTICE #{Channel}: {Message}", _channelName, message);
-            }
+    public void ProcessRawIrcLine(string message, out string? pongArg, out bool reconnectRequested)
+    {
+        pongArg = null;
+        reconnectRequested = false;
 
-            if (message.Contains(" PRIVMSG "))
-            {
-                ParseMessage(message);
-            }
+        ReadOnlySpan<char> rawSpan = message.AsSpan();
+        ReadOnlySpan<char> tagsSpan = default;
+
+        if (rawSpan.StartsWith("@"))
+        {
+            int spaceAfterTags = rawSpan.IndexOf(' ');
+            if (spaceAfterTags == -1)
+                return;
+
+            tagsSpan = rawSpan.Slice(1, spaceAfterTags - 1);
+            rawSpan = rawSpan.Slice(spaceAfterTags + 1).TrimStart(' ');
+        }
+
+        if (rawSpan.StartsWith("PING", StringComparison.OrdinalIgnoreCase))
+        {
+            pongArg = rawSpan.Length > 5 ? rawSpan.Slice(5).ToString() : ":tmi.twitch.tv";
+            return;
+        }
+
+        if (rawSpan.StartsWith(":tmi.twitch.tv RECONNECT", StringComparison.OrdinalIgnoreCase) ||
+            rawSpan.Equals("RECONNECT", StringComparison.OrdinalIgnoreCase))
+        {
+            reconnectRequested = true;
+            return;
+        }
+
+        ReadOnlySpan<char> prefixSpan = default;
+        ReadOnlySpan<char> commandAndParams = rawSpan;
+        if (commandAndParams.StartsWith(":"))
+        {
+            int spaceAfterPrefix = commandAndParams.IndexOf(' ');
+            if (spaceAfterPrefix == -1)
+                return;
+
+            prefixSpan = commandAndParams.Slice(1, spaceAfterPrefix - 1);
+            commandAndParams = commandAndParams.Slice(spaceAfterPrefix + 1).TrimStart(' ');
+        }
+
+        int spaceAfterCmd = commandAndParams.IndexOf(' ');
+        ReadOnlySpan<char> commandSpan = spaceAfterCmd == -1
+            ? commandAndParams
+            : commandAndParams.Slice(0, spaceAfterCmd);
+        ReadOnlySpan<char> paramsSpan = spaceAfterCmd == -1
+            ? default
+            : commandAndParams.Slice(spaceAfterCmd + 1);
+
+        if (commandSpan.Equals("NOTICE", StringComparison.OrdinalIgnoreCase))
+        {
+            Log.Warning("[Twitch] NOTICE #{Channel}: {Message}", _channelName, rawSpan.ToString());
+            return;
+        }
+
+        if (commandSpan.Equals("PRIVMSG", StringComparison.OrdinalIgnoreCase))
+        {
+            ParseMessage(tagsSpan, prefixSpan, paramsSpan);
         }
     }
 
@@ -388,6 +444,7 @@ public class TwitchConnection : ConnectionBase
                 await _writeLock.WaitAsync(ct);
                 try
                 {
+                    await writer.WriteLineAsync("CAP REQ :twitch.tv/tags twitch.tv/commands".AsMemory(), ct);
                     await writer.WriteLineAsync("PASS SCHMOOPIIE".AsMemory(), ct);
                     await writer.WriteLineAsync($"NICK {anonymousNick}".AsMemory(), ct);
                     await writer.WriteLineAsync($"JOIN #{_channelName}".AsMemory(), ct);
@@ -434,36 +491,83 @@ public class TwitchConnection : ConnectionBase
         _client = null;
     }
 
-    private void ParseMessage(string message)
+    private void ParseMessage(
+        ReadOnlySpan<char> tagsSpan,
+        ReadOnlySpan<char> prefixSpan,
+        ReadOnlySpan<char> paramsSpan)
     {
-        int privMsg = message.IndexOf(" PRIVMSG ");
-        if (privMsg == -1)
+        int colonIndex = paramsSpan.IndexOf(" :", StringComparison.Ordinal);
+        if (colonIndex == -1)
         {
             return;
         }
 
-        int messageStart = message.IndexOf(" :", privMsg);
-        if (messageStart == -1)
+        string text = paramsSpan.Slice(colonIndex + 2).ToString();
+        if (text.Length >= 9 &&
+            text.StartsWith("\u0001ACTION ", StringComparison.Ordinal) &&
+            text.EndsWith('\u0001'))
+        {
+            text = text[8..^1];
+        }
+
+        bool isHighlighted = false;
+        string? customRewardId = null;
+        string? displayName = null;
+
+        if (!tagsSpan.IsEmpty)
+        {
+            ParseIrcTags(tagsSpan, out isHighlighted, out customRewardId, out displayName);
+        }
+
+        string username = string.Empty;
+        int exclamationMark = prefixSpan.IndexOf('!');
+        if (exclamationMark > 0)
+        {
+            username = prefixSpan.Slice(0, exclamationMark).ToString();
+        }
+        else if (!string.IsNullOrWhiteSpace(displayName))
+        {
+            username = displayName;
+        }
+
+        if (string.IsNullOrWhiteSpace(username))
         {
             return;
         }
 
-        string prefix = message[..privMsg];
-        int exclamationMark = prefix.IndexOf('!');
-        if (exclamationMark == -1)
+        if (!string.IsNullOrWhiteSpace(customRewardId))
         {
-            return;
-        }
+            Log.Information(
+                "[Twitch] Награда за баллы канала от {User} (ID: {RewardId}): {Message}",
+                username,
+                customRewardId,
+                text);
 
-        int lastColon = prefix.LastIndexOf(':', exclamationMark);
-        int nickStart = lastColon != -1 ? lastColon + 1 : 0;
-        if (nickStart >= exclamationMark)
+            try
+            {
+                CustomRewardReceived?.Invoke(customRewardId, username, text);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, "[Twitch] Ошибка обработчика CustomRewardReceived");
+            }
+        }
+        else if (isHighlighted)
         {
-            return;
-        }
+            Log.Information(
+                "[Twitch] Выделенное сообщение от {User}: {Message}",
+                username,
+                text);
 
-        string username = prefix[nickStart..exclamationMark];
-        string text = message.Substring(messageStart + 2);
+            try
+            {
+                HighlightedMessageReceived?.Invoke(username, text);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, "[Twitch] Ошибка обработчика HighlightedMessageReceived");
+            }
+        }
 
         try
         {
@@ -472,12 +576,101 @@ public class TwitchConnection : ConnectionBase
                 {
                     Username = username,
                     Message = text,
-                    Platform = "Twitch"
+                    Platform = "Twitch",
+                    IsDirectTwitchIrc = true,
+                    IsHighlightedMessage = isHighlighted,
+                    CustomRewardId = customRewardId
                 });
         }
         catch (Exception ex)
         {
-            Log.Error(ex, "Ошибка обработчика MessageReceived");
+            Log.Error(ex, "[Twitch] Ошибка обработчика MessageReceived");
         }
+    }
+
+    private static void ParseIrcTags(
+        ReadOnlySpan<char> tagsSpan,
+        out bool isHighlighted,
+        out string? customRewardId,
+        out string? displayName)
+    {
+        isHighlighted = false;
+        customRewardId = null;
+        displayName = null;
+
+        while (!tagsSpan.IsEmpty)
+        {
+            int semicolon = tagsSpan.IndexOf(';');
+            ReadOnlySpan<char> pair = semicolon == -1
+                ? tagsSpan
+                : tagsSpan.Slice(0, semicolon);
+
+            int eq = pair.IndexOf('=');
+            if (eq > 0)
+            {
+                ReadOnlySpan<char> key = pair.Slice(0, eq);
+                ReadOnlySpan<char> val = pair.Slice(eq + 1);
+
+                if (!val.IsEmpty)
+                {
+                    if (key.Equals("msg-id", StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (val.Equals("highlighted-message", StringComparison.OrdinalIgnoreCase))
+                        {
+                            isHighlighted = true;
+                        }
+                    }
+                    else if (key.Equals("custom-reward-id", StringComparison.OrdinalIgnoreCase))
+                    {
+                        string trimmed = UnescapeTagValue(val).Trim();
+                        if (!string.IsNullOrEmpty(trimmed))
+                        {
+                            customRewardId = trimmed;
+                        }
+                    }
+                    else if (key.Equals("display-name", StringComparison.OrdinalIgnoreCase))
+                    {
+                        displayName = UnescapeTagValue(val);
+                    }
+                }
+            }
+
+            if (semicolon == -1)
+                break;
+
+            tagsSpan = tagsSpan.Slice(semicolon + 1);
+        }
+    }
+
+    private static string UnescapeTagValue(ReadOnlySpan<char> value)
+    {
+        if (value.IndexOf('\\') == -1)
+        {
+            return value.ToString();
+        }
+
+        var sb = new StringBuilder(value.Length);
+        for (int i = 0; i < value.Length; i++)
+        {
+            if (value[i] == '\\' && i + 1 < value.Length)
+            {
+                i++;
+                sb.Append(value[i] switch
+                {
+                    ':' => ';',
+                    's' => ' ',
+                    '\\' => '\\',
+                    'r' => '\r',
+                    'n' => '\n',
+                    var c => c
+                });
+            }
+            else
+            {
+                sb.Append(value[i]);
+            }
+        }
+
+        return sb.ToString();
     }
 }

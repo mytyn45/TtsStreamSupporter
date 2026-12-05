@@ -18,6 +18,11 @@ public class AppSettings
     public bool CheckboxConnectToBluestar { get; set; }
     public bool AutoReconnectEnabled { get; set; }
 
+    public bool TwitchChannelPointsOnly { get; set; }
+    public bool TwitchTtsHighlightedMessages { get; set; } = true;
+    public bool TwitchTtsCustomReward { get; set; } = true;
+    public string? TwitchCustomRewardId { get; set; } = "";
+
     public string? SelectedSingleVoice { get; set; }
     public int StandardVoiceVolume { get; set; } = 100;
     public int StandardVoiceSpeed { get; set; } = 0;

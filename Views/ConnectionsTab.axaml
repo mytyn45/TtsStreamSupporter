@@ -5,77 +5,80 @@
              x:Class="TtsStreamSupporter.Views.ConnectionsTab"
              x:DataType="vm:ConnectionsTabViewModel">
 
-    <Grid ColumnDefinitions="Auto, Auto, Auto, Auto" RowDefinitions="Auto, Auto, Auto, Auto">
-        <!-- Twitch -->
-        <Border Grid.Column="0" Grid.Row="0" Background="{DynamicResource AppCardBackground}" BorderBrush="{DynamicResource AppCardBorderBrush}" BorderThickness="1" CornerRadius="6" Margin="5" Padding="5">
-            <StackPanel Spacing="8" Margin="5">
-                <CheckBox Content="Twitch (ник)" IsChecked="{Binding CheckboxConnectToTwitch}"/>
-                <TextBox ToolTip.Tip="Какой канал слушать" Text="{Binding TwitchNick, FallbackValue=toltoon45}"/>
-                <Border Background="{Binding TwitchStatus.BackgroundBrush}"
-                        CornerRadius="4"
-                        Padding="8,3"
-                        HorizontalAlignment="Left">
-                    <TextBlock Text="{Binding TwitchStatus.StatusText}"
-                               Foreground="{Binding TwitchStatus.ForegroundBrush}"
-                               FontSize="11"
-                               FontWeight="SemiBold"/>
-                </Border>
-            </StackPanel>
-        </Border>
+    <StackPanel Spacing="4">
+        <!-- Карточки стриминговых площадок -->
+        <WrapPanel Orientation="Horizontal">
+            <!-- Twitch -->
+            <Border MinWidth="175" Background="{DynamicResource AppCardBackground}" BorderBrush="{DynamicResource AppCardBorderBrush}" BorderThickness="1" CornerRadius="6" Margin="5" Padding="5">
+                <StackPanel Spacing="8" Margin="5">
+                    <CheckBox Content="Twitch (ник)" IsChecked="{Binding CheckboxConnectToTwitch}"/>
+                    <TextBox ToolTip.Tip="Какой канал слушать" Text="{Binding TwitchNick, FallbackValue=toltoon45}"/>
+                    <Border Background="{Binding TwitchStatus.BackgroundBrush}"
+                            CornerRadius="4"
+                            Padding="8,3"
+                            HorizontalAlignment="Left">
+                        <TextBlock Text="{Binding TwitchStatus.StatusText}"
+                                   Foreground="{Binding TwitchStatus.ForegroundBrush}"
+                                   FontSize="11"
+                                   FontWeight="SemiBold"/>
+                    </Border>
+                </StackPanel>
+            </Border>
 
-        <!-- GoodGame -->
-        <Border Grid.Column="1" Grid.Row="0" Background="{DynamicResource AppCardBackground}" BorderBrush="{DynamicResource AppCardBorderBrush}" BorderThickness="1" CornerRadius="6" Margin="5" Padding="5">
-            <StackPanel Spacing="8" Margin="5">
-                <CheckBox Content="Goodgame (ник)" IsChecked="{Binding CheckboxConnectToGoodgame}"/>
-                <TextBox ToolTip.Tip="Какой канал слушать" Text="{Binding GoodgameNick, FallbackValue=toltoon45}"/>
-                <Border Background="{Binding GoodgameStatus.BackgroundBrush}"
-                        CornerRadius="4"
-                        Padding="8,3"
-                        HorizontalAlignment="Left">
-                    <TextBlock Text="{Binding GoodgameStatus.StatusText}"
-                               Foreground="{Binding GoodgameStatus.ForegroundBrush}"
-                               FontSize="11"
-                               FontWeight="SemiBold"/>
-                </Border>
-            </StackPanel>
-        </Border>
+            <!-- GoodGame -->
+            <Border MinWidth="175" Background="{DynamicResource AppCardBackground}" BorderBrush="{DynamicResource AppCardBorderBrush}" BorderThickness="1" CornerRadius="6" Margin="5" Padding="5">
+                <StackPanel Spacing="8" Margin="5">
+                    <CheckBox Content="Goodgame (ник)" IsChecked="{Binding CheckboxConnectToGoodgame}"/>
+                    <TextBox ToolTip.Tip="Какой канал слушать" Text="{Binding GoodgameNick, FallbackValue=toltoon45}"/>
+                    <Border Background="{Binding GoodgameStatus.BackgroundBrush}"
+                            CornerRadius="4"
+                            Padding="8,3"
+                            HorizontalAlignment="Left">
+                        <TextBlock Text="{Binding GoodgameStatus.StatusText}"
+                                   Foreground="{Binding GoodgameStatus.ForegroundBrush}"
+                                   FontSize="11"
+                                   FontWeight="SemiBold"/>
+                    </Border>
+                </StackPanel>
+            </Border>
 
-        <!-- Kick -->
-        <Border Grid.Column="2" Grid.Row="0" Background="{DynamicResource AppCardBackground}" BorderBrush="{DynamicResource AppCardBorderBrush}" BorderThickness="1" CornerRadius="6" Margin="5" Padding="5">
-            <StackPanel Spacing="8" Margin="5">
-                <CheckBox Content="Kick (ник)" IsChecked="{Binding CheckboxConnectToKick}"/>
-                <TextBox ToolTip.Tip="Какой канал слушать" Text="{Binding KickNick, FallbackValue=toltoon45}"/>
-                <Border Background="{Binding KickStatus.BackgroundBrush}"
-                        CornerRadius="4"
-                        Padding="8,3"
-                        HorizontalAlignment="Left">
-                    <TextBlock Text="{Binding KickStatus.StatusText}"
-                               Foreground="{Binding KickStatus.ForegroundBrush}"
-                               FontSize="11"
-                               FontWeight="SemiBold"/>
-                </Border>
-            </StackPanel>
-        </Border>
+            <!-- Kick -->
+            <Border MinWidth="175" Background="{DynamicResource AppCardBackground}" BorderBrush="{DynamicResource AppCardBorderBrush}" BorderThickness="1" CornerRadius="6" Margin="5" Padding="5">
+                <StackPanel Spacing="8" Margin="5">
+                    <CheckBox Content="Kick (ник)" IsChecked="{Binding CheckboxConnectToKick}"/>
+                    <TextBox ToolTip.Tip="Какой канал слушать" Text="{Binding KickNick, FallbackValue=toltoon45}"/>
+                    <Border Background="{Binding KickStatus.BackgroundBrush}"
+                            CornerRadius="4"
+                            Padding="8,3"
+                            HorizontalAlignment="Left">
+                        <TextBlock Text="{Binding KickStatus.StatusText}"
+                                   Foreground="{Binding KickStatus.ForegroundBrush}"
+                                   FontSize="11"
+                                   FontWeight="SemiBold"/>
+                    </Border>
+                </StackPanel>
+            </Border>
 
-        <!-- BlueStar -->
-        <Border Grid.Column="3" Grid.Row="0" Background="{DynamicResource AppCardBackground}" BorderBrush="{DynamicResource AppCardBorderBrush}" BorderThickness="1" CornerRadius="6" Margin="5" Padding="5">
-            <StackPanel Spacing="8" Margin="5">
-                <CheckBox Content="BlueStar (api)" IsChecked="{Binding CheckboxConnectToBluestar}"/>
-                <TextBox ToolTip.Tip="API токен для BlueStar" Text="{Binding BluestarApi, FallbackValue=xxx-xxx-xxx}"/>
-                <Border Background="{Binding BluestarStatus.BackgroundBrush}"
-                        CornerRadius="4"
-                        Padding="8,3"
-                        HorizontalAlignment="Left">
-                    <TextBlock Text="{Binding BluestarStatus.StatusText}"
-                               Foreground="{Binding BluestarStatus.ForegroundBrush}"
-                               FontSize="11"
-                               FontWeight="SemiBold"/>
-                </Border>
-            </StackPanel>
-        </Border>
+            <!-- BlueStar -->
+            <Border MinWidth="175" Background="{DynamicResource AppCardBackground}" BorderBrush="{DynamicResource AppCardBorderBrush}" BorderThickness="1" CornerRadius="6" Margin="5" Padding="5">
+                <StackPanel Spacing="8" Margin="5">
+                    <CheckBox Content="BlueStar (api)" IsChecked="{Binding CheckboxConnectToBluestar}"/>
+                    <TextBox ToolTip.Tip="API токен для BlueStar" Text="{Binding BluestarApi, FallbackValue=xxx-xxx-xxx}"/>
+                    <Border Background="{Binding BluestarStatus.BackgroundBrush}"
+                            CornerRadius="4"
+                            Padding="8,3"
+                            HorizontalAlignment="Left">
+                        <TextBlock Text="{Binding BluestarStatus.StatusText}"
+                                   Foreground="{Binding BluestarStatus.ForegroundBrush}"
+                                   FontSize="11"
+                                   FontWeight="SemiBold"/>
+                    </Border>
+                </StackPanel>
+            </Border>
+        </WrapPanel>
 
         <!-- Кнопки управления -->
-        <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="4" Orientation="Horizontal" Spacing="10" Margin="5" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Spacing="10" Margin="5" VerticalAlignment="Center">
             <Button Content="Подключиться" Command="{Binding ButtonConnectToChats}"/>
             <Button Content="Переподключиться" Command="{Binding ButtonReconnectToChats}"/>
             <CheckBox Content="Авто-переподключение"
@@ -84,9 +87,99 @@
                       ToolTip.Tip="Автоматически проверять наличие реального ответа от серверов и переподключаться при потере связи"/>
         </StackPanel>
 
+        <!-- Twitch: озвучка за баллы канала (без API-ключа) -->
+        <Border BorderBrush="{DynamicResource AppCardBorderBrush}" BorderThickness="1" CornerRadius="6"
+                Padding="10" Margin="5" Background="{DynamicResource AppCardBackground}">
+            <StackPanel Spacing="8">
+                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Border Background="#9146FF" CornerRadius="3" Padding="6,2" VerticalAlignment="Center">
+                        <TextBlock Text="Twitch" Foreground="White" FontWeight="Bold" FontSize="11"/>
+                    </Border>
+                    <TextBlock Text="Озвучка сообщений за баллы канала (без API-ключа)"
+                               FontWeight="Bold"
+                               FontSize="13"
+                               VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <CheckBox Content="Озвучивать только за баллы канала (если выключено — озвучивается весь чат)"
+                          IsChecked="{Binding TwitchChannelPointsOnly}"
+                          ToolTip.Tip="Фильтрация работает напрямую через анонимный IRC Twitch (теги сообщений) без токенов и API-ключей"/>
+
+                <StackPanel Spacing="8" IsVisible="{Binding TwitchChannelPointsOnly}" Margin="4,0,0,0">
+                    <WrapPanel Orientation="Horizontal">
+                        <CheckBox Content="Выделенные сообщения (Highlight My Message)"
+                                  IsChecked="{Binding TwitchTtsHighlightedMessages}"
+                                  Margin="0,0,18,0"
+                                  ToolTip.Tip="Стандартная награда Twitch «Выделить моё сообщение»"/>
+                        <CheckBox Content="Кастомная награда (с вводом текста)"
+                                  IsChecked="{Binding TwitchTtsCustomReward}"
+                                  ToolTip.Tip="Пользовательская награда за баллы канала, в которой включён ввод текста зрителем"/>
+                    </WrapPanel>
+
+                    <StackPanel Spacing="6" IsVisible="{Binding TwitchTtsCustomReward}">
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="6" MaxWidth="720" HorizontalAlignment="Left">
+                            <TextBlock Grid.Column="0"
+                                       Text="ID награды:"
+                                       VerticalAlignment="Center"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource AppTextSecondary}"/>
+                            <TextBox Grid.Column="1"
+                                     MinWidth="300"
+                                     Text="{Binding TwitchCustomRewardId}"
+                                     PlaceholderText="Пусто = любая кастомная награда с текстом"
+                                     ToolTip.Tip="UUID награды (custom-reward-id). Если оставить пустым — будет озвучиваться любая кастомная награда с вводом текста."/>
+                            <Button Grid.Column="2"
+                                    Content="✕"
+                                    ToolTip.Tip="Очистить ID (озвучивать любую кастомную награду с текстом)"
+                                    Command="{Binding ClearTwitchCustomRewardIdCommand}"
+                                    IsVisible="{Binding HasTwitchCustomRewardId}"
+                                    Padding="7,4"/>
+                            <Button Grid.Column="3"
+                                    Content="{Binding CaptureTwitchRewardButtonText}"
+                                    ToolTip.Tip="Нажмите и активируйте нужную кастомную награду с вводом текста в чате Twitch — её ID определится автоматически"
+                                    Command="{Binding ToggleCaptureTwitchRewardCommand}"
+                                    Padding="10,4"/>
+                        </Grid>
+
+                        <Border Background="{DynamicResource AppAlertInfoBg}"
+                                BorderBrush="{DynamicResource AppAlertInfoBorder}"
+                                BorderThickness="1"
+                                CornerRadius="4"
+                                Padding="8,4"
+                                HorizontalAlignment="Left"
+                                IsVisible="{Binding IsTwitchRewardCaptureInfoVisible}">
+                            <TextBlock Text="{Binding TwitchRewardCaptureStatus}"
+                                       Foreground="{DynamicResource AppAlertInfoFg}"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"
+                                       TextWrapping="Wrap"/>
+                        </Border>
+
+                        <Border Background="{DynamicResource AppAlertWarnBg}"
+                                BorderBrush="{DynamicResource AppAlertWarnBorder}"
+                                BorderThickness="1"
+                                CornerRadius="4"
+                                Padding="8,4"
+                                HorizontalAlignment="Left"
+                                IsVisible="{Binding IsTwitchRewardCaptureWarnVisible}">
+                            <TextBlock Text="{Binding TwitchRewardCaptureStatus}"
+                                       Foreground="{DynamicResource AppAlertWarnFg}"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"
+                                       TextWrapping="Wrap"/>
+                        </Border>
+                    </StackPanel>
+
+                    <TextBlock Text="Для кастомной награды на Twitch должна быть включена опция «Требовать от зрителя ввода текста». Команды пропуска и смены голоса продолжают работать в обычном чате."
+                               FontSize="11"
+                               Foreground="{DynamicResource AppTextMuted}"
+                               TextWrapping="Wrap"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
         <!-- Состояние всех серверов -->
-        <Border Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="4"
-                BorderBrush="{DynamicResource AppCardBorderBrush}" BorderThickness="1" CornerRadius="6"
+        <Border BorderBrush="{DynamicResource AppCardBorderBrush}" BorderThickness="1" CornerRadius="6"
                 Padding="10" Margin="5" Background="{DynamicResource AppCardBackground}">
             <StackPanel Spacing="8">
                 <TextBlock Text="Состояние всех серверов" FontWeight="Bold" FontSize="13"/>
@@ -146,7 +239,7 @@
         </Border>
 
         <!-- Настройки задержки TTS -->
-        <StackPanel Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="4" Margin="5">
+        <StackPanel Margin="5">
             <Label Content="Искусственная задержка для TTS МЕЖДУ сообщениями"/>
             <CheckBox Content="Включить" IsChecked="{Binding TtsDelayEnabled}"/>
             <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
@@ -154,5 +247,5 @@
                 <Label Content="{Binding TtsDelayLabelDisplay}"/>
             </StackPanel>
         </StackPanel>
-    </Grid>
+    </StackPanel>
 </UserControl>

@@ -59,7 +59,10 @@ public class ChatRouterService : IChatRouterService
                 message.Username,
                 message.VoiceName,
                 message.Message,
-                message.Platform);
+                message.Platform,
+                message.IsDirectTwitchIrc,
+                message.IsHighlightedMessage,
+                message.CustomRewardId);
 
             switch (result.Status)
             {

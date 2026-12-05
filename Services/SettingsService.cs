@@ -153,6 +153,8 @@ public class SettingsService
                     Settings.MasterVolumeMultiplier = 1.0f;
                 }
 
+                Settings.TwitchCustomRewardId ??= "";
+
                 // Если настройки загружены из старого файла, сразу сохраняем их в AppData
                 if (fileToLoad != _settingsFile)
                 {

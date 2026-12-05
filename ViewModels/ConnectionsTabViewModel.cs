@@ -37,6 +37,40 @@ public partial class ConnectionsTabViewModel : ViewModelBase, IDisposable
     private bool _checkboxConnectToTwitch;
 
     [ObservableProperty]
+    private bool _twitchChannelPointsOnly;
+
+    [ObservableProperty]
+    private bool _twitchTtsHighlightedMessages = true;
+
+    [ObservableProperty]
+    private bool _twitchTtsCustomReward = true;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasTwitchCustomRewardId))]
+    private string? _twitchCustomRewardId = "";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CaptureTwitchRewardButtonText))]
+    private bool _isCapturingTwitchReward;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasTwitchRewardCaptureStatus))]
+    [NotifyPropertyChangedFor(nameof(IsTwitchRewardCaptureInfoVisible))]
+    [NotifyPropertyChangedFor(nameof(IsTwitchRewardCaptureWarnVisible))]
+    private string _twitchRewardCaptureStatus = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsTwitchRewardCaptureInfoVisible))]
+    [NotifyPropertyChangedFor(nameof(IsTwitchRewardCaptureWarnVisible))]
+    private bool _isTwitchRewardCaptureWarning;
+
+    public bool HasTwitchCustomRewardId => !string.IsNullOrWhiteSpace(TwitchCustomRewardId);
+    public bool HasTwitchRewardCaptureStatus => !string.IsNullOrWhiteSpace(TwitchRewardCaptureStatus);
+    public bool IsTwitchRewardCaptureInfoVisible => HasTwitchRewardCaptureStatus && !IsTwitchRewardCaptureWarning;
+    public bool IsTwitchRewardCaptureWarnVisible => HasTwitchRewardCaptureStatus && IsTwitchRewardCaptureWarning;
+    public string CaptureTwitchRewardButtonText => IsCapturingTwitchReward ? "Отмена (жду...)" : "Поймать из чата";
+
+    [ObservableProperty]
     private string? _goodgameNick = "";
 
     [ObservableProperty]
@@ -90,6 +124,13 @@ public partial class ConnectionsTabViewModel : ViewModelBase, IDisposable
         // Загрузка настроек
         _twitchNick = _settings.Settings.TwitchNick;
         _checkboxConnectToTwitch = _settings.Settings.CheckboxConnectToTwitch;
+        _twitchChannelPointsOnly = _settings.Settings.TwitchChannelPointsOnly;
+        _twitchTtsHighlightedMessages = _settings.Settings.TwitchTtsHighlightedMessages;
+        _twitchTtsCustomReward = _settings.Settings.TwitchTtsCustomReward;
+        _twitchCustomRewardId = _settings.Settings.TwitchCustomRewardId ?? "";
+
+        _twitchConnection.CustomRewardReceived += OnTwitchCustomRewardReceived;
+        _twitchConnection.HighlightedMessageReceived += OnTwitchHighlightedMessageReceived;
 
         _goodgameNick = _settings.Settings.GoodgameNick;
         _checkboxConnectToGoodgame = _settings.Settings.CheckboxConnectToGoodgame;
@@ -140,6 +181,136 @@ public partial class ConnectionsTabViewModel : ViewModelBase, IDisposable
     {
         _settings.Settings.CheckboxConnectToTwitch = value;
         _ = _settings.DelayedSave();
+    }
+
+    partial void OnTwitchChannelPointsOnlyChanged(bool value)
+    {
+        _settings.Settings.TwitchChannelPointsOnly = value;
+        if (!value && IsCapturingTwitchReward)
+        {
+            IsCapturingTwitchReward = false;
+            TwitchRewardCaptureStatus = string.Empty;
+        }
+        _ = _settings.DelayedSave();
+    }
+
+    partial void OnTwitchTtsHighlightedMessagesChanged(bool value)
+    {
+        _settings.Settings.TwitchTtsHighlightedMessages = value;
+        _ = _settings.DelayedSave();
+    }
+
+    partial void OnTwitchTtsCustomRewardChanged(bool value)
+    {
+        _settings.Settings.TwitchTtsCustomReward = value;
+        if (!value && IsCapturingTwitchReward)
+        {
+            IsCapturingTwitchReward = false;
+            TwitchRewardCaptureStatus = string.Empty;
+        }
+        _ = _settings.DelayedSave();
+    }
+
+    partial void OnTwitchCustomRewardIdChanged(string? value)
+    {
+        _settings.Settings.TwitchCustomRewardId = value?.Trim() ?? "";
+        _ = _settings.DelayedSave();
+    }
+
+    [RelayCommand]
+    private async Task ToggleCaptureTwitchRewardAsync()
+    {
+        if (IsCapturingTwitchReward)
+        {
+            IsCapturingTwitchReward = false;
+            IsTwitchRewardCaptureWarning = false;
+            TwitchRewardCaptureStatus = string.Empty;
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(TwitchNick))
+        {
+            IsTwitchRewardCaptureWarning = true;
+            TwitchRewardCaptureStatus = "Сначала укажите ник канала Twitch выше.";
+            return;
+        }
+
+        IsCapturingTwitchReward = true;
+        IsTwitchRewardCaptureWarning = false;
+
+        if (_twitchConnection.State != ConnectionState.Connected)
+        {
+            CheckboxConnectToTwitch = true;
+            string cleanNick = TwitchNick.Trim().TrimStart('#');
+            TwitchRewardCaptureStatus = $"Подключение к #{cleanNick}... После подключения активируйте кастомную награду с вводом текста.";
+            await _twitchConnection.ConnectAsync(TwitchNick);
+
+            if (!IsCapturingTwitchReward)
+                return;
+
+            if (_twitchConnection.State != ConnectionState.Connected)
+            {
+                IsCapturingTwitchReward = false;
+                IsTwitchRewardCaptureWarning = true;
+                TwitchRewardCaptureStatus = $"Не удалось подключиться к #{cleanNick}. Проверьте ник и подключение.";
+                return;
+            }
+        }
+
+        TwitchRewardCaptureStatus = "Ожидание... Активируйте нужную кастомную награду с вводом текста в чате Twitch.";
+    }
+
+    [RelayCommand]
+    private void ClearTwitchCustomRewardId()
+    {
+        TwitchCustomRewardId = string.Empty;
+        IsCapturingTwitchReward = false;
+        IsTwitchRewardCaptureWarning = false;
+        TwitchRewardCaptureStatus = string.Empty;
+    }
+
+    private void OnTwitchCustomRewardReceived(string rewardId, string username, string message)
+    {
+        if (!IsCapturingTwitchReward || string.IsNullOrWhiteSpace(rewardId))
+            return;
+
+        string cleanId = rewardId.Trim();
+        // Сразу записываем в настройки, чтобы это же тестовое сообщение сразу прошло фильтр и озвучилось
+        _settings.Settings.TwitchCustomRewardId = cleanId;
+        Log.Information("[Twitch] Автоматически сохранён ID кастомной награды: {RewardId} (активировал {User})", cleanId, username);
+
+        void UpdateUi()
+        {
+            IsCapturingTwitchReward = false;
+            IsTwitchRewardCaptureWarning = false;
+            TwitchCustomRewardId = cleanId;
+            TwitchRewardCaptureStatus = $"ID награды успешно пойман (от {username})!";
+        }
+
+        if (Dispatcher.UIThread.CheckAccess())
+            UpdateUi();
+        else
+            Dispatcher.UIThread.Post(UpdateUi);
+    }
+
+    private void OnTwitchHighlightedMessageReceived(string username, string message)
+    {
+        if (!IsCapturingTwitchReward)
+            return;
+
+        void UpdateUi()
+        {
+            if (!IsCapturingTwitchReward)
+                return;
+
+            IsTwitchRewardCaptureWarning = true;
+            TwitchRewardCaptureStatus = "Получено стандартное «Выделенное сообщение» (для него ID не нужен). Активируйте именно кастомную награду с вводом текста...";
+        }
+
+        if (Dispatcher.UIThread.CheckAccess())
+            UpdateUi();
+        else
+            Dispatcher.UIThread.Post(UpdateUi);
     }
 
     partial void OnGoodgameNickChanged(string? value)
@@ -495,6 +666,8 @@ public partial class ConnectionsTabViewModel : ViewModelBase, IDisposable
 
     public void Dispose()
     {
+        _twitchConnection.CustomRewardReceived -= OnTwitchCustomRewardReceived;
+        _twitchConnection.HighlightedMessageReceived -= OnTwitchHighlightedMessageReceived;
         StopAutoReconnectTimer();
         _reconnectLock.Dispose();
     }

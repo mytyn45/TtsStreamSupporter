@@ -102,6 +102,18 @@ public partial class MainWindowViewModel : ViewModelBase
             }
         };
 
+        // Отслеживание настроек озвучки Twitch за баллы канала
+        ConnectionsTab.PropertyChanged += (sender, args) =>
+        {
+            if (args.PropertyName == nameof(ConnectionsTab.CheckboxConnectToTwitch) ||
+                args.PropertyName == nameof(ConnectionsTab.TwitchChannelPointsOnly) ||
+                args.PropertyName == nameof(ConnectionsTab.TwitchTtsHighlightedMessages) ||
+                args.PropertyName == nameof(ConnectionsTab.TwitchTtsCustomReward))
+            {
+                UpdateWarnings();
+            }
+        };
+
         // Отслеживание изменений индивидуальных голосов
         void SubscribeVoice(IndividualVoiceSettings v)
         {
@@ -192,6 +204,15 @@ public partial class MainWindowViewModel : ViewModelBase
             {
                 ActiveWarnings.Add(new AppWarningViewModel("Включены NTTS голоса, но не указан API-ключ", "#D32F2F"));
             }
+        }
+
+        // 4. Twitch за баллы канала: включён режим, но не выбран ни один тип сообщений
+        if (ConnectionsTab.CheckboxConnectToTwitch &&
+            ConnectionsTab.TwitchChannelPointsOnly &&
+            !ConnectionsTab.TwitchTtsHighlightedMessages &&
+            !ConnectionsTab.TwitchTtsCustomReward)
+        {
+            ActiveWarnings.Add(new AppWarningViewModel("Twitch: включена озвучка за баллы, но не выбран тип награды", "#E65100"));
         }
     }
 }

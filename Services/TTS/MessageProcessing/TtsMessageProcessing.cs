@@ -41,7 +41,10 @@ public class TtsMessageProcessing
         string username,
         string voiceName,
         string message,
-        string platform)
+        string platform,
+        bool isDirectTwitchIrc = false,
+        bool isHighlightedMessage = false,
+        string? customRewardId = null)
     {
         // 1. Ранняя проверка на пустое сообщение
         if (string.IsNullOrWhiteSpace(message))
@@ -112,6 +115,12 @@ public class TtsMessageProcessing
         }
         else if (!string.IsNullOrEmpty(_settings.Settings.DoNotTtsIfStartWith) &&
                  message.StartsWith(_settings.Settings.DoNotTtsIfStartWith, StringComparison.OrdinalIgnoreCase))
+        {
+            return TtsProcessResult.Filtered();
+        }
+
+        // 5. Фильтрация сообщений Twitch за баллы канала (команды чата выше работают без траты баллов)
+        if (!isCommandMessage && !IsTwitchTtsAllowed(isDirectTwitchIrc, isHighlightedMessage, customRewardId))
         {
             return TtsProcessResult.Filtered();
         }
@@ -314,6 +323,43 @@ public class TtsMessageProcessing
             VoiceSpeed = _settings.Settings.StandardVoiceSpeed,
             Platform = platform
         });
+    }
+
+    private bool IsTwitchTtsAllowed(
+        bool isDirectTwitchIrc,
+        bool isHighlightedMessage,
+        string? customRewardId)
+    {
+        if (!isDirectTwitchIrc || !_settings.Settings.TwitchChannelPointsOnly)
+        {
+            return true;
+        }
+
+        if (_settings.Settings.TwitchTtsHighlightedMessages && isHighlightedMessage)
+        {
+            return true;
+        }
+
+        if (_settings.Settings.TwitchTtsCustomReward && !string.IsNullOrWhiteSpace(customRewardId))
+        {
+            string? expectedRewardId = _settings.Settings.TwitchCustomRewardId?.Trim();
+            if (string.IsNullOrEmpty(expectedRewardId))
+            {
+                return true;
+            }
+
+            if (string.Equals(customRewardId.Trim(), expectedRewardId, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            Log.Information(
+                "[Twitch] Награда за баллы канала (ID: {ActualId}) пропущена — ожидается награда с ID: {ExpectedId}",
+                customRewardId,
+                expectedRewardId);
+        }
+
+        return false;
     }
 
     private static (string leading, string core, string trailing) SplitPunctuation(string word)
