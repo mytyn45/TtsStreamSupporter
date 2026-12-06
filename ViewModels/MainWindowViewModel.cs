@@ -14,11 +14,15 @@ public partial class MainWindowViewModel : ViewModelBase
 
     public ConnectionsTabViewModel ConnectionsTab { get; }
     public TtsTabViewModel TtsTab { get; }
+    public ProcessingOrderTabViewModel ProcessingOrderTab { get; }
     public IndividualVoicesTabViewModel IndividualVoicesTab { get; }
     public AvailableVoicesTabViewModel AvailableVoicesTab { get; }
     public LogsTabViewModel LogsTab { get; }
     public NttsTabViewModel NttsTab { get; }
+    public UpdateTabViewModel UpdateTab { get; }
     public NttsHealthCheckService NttsHealthCheck { get; }
+
+    public string CurrentVersionDisplay => UpdateTab.CurrentVersionDisplay;
 
     // Подключения для отображения в правой нижней части MainWindow
     public ObservableCollection<ConnectionStatus> Connections => ConnectionsTab.Connections;
@@ -55,10 +59,12 @@ public partial class MainWindowViewModel : ViewModelBase
         SettingsService settings,
         ConnectionsTabViewModel connectionsTab,
         TtsTabViewModel ttsTab,
+        ProcessingOrderTabViewModel processingOrderTab,
         IndividualVoicesTabViewModel individualVoicesTab,
         AvailableVoicesTabViewModel availableVoicesTab,
         LogsTabViewModel logsTab,
         NttsTabViewModel nttsTab,
+        UpdateTabViewModel updateTab,
         IChatRouterService chatRouterService,
         NttsHealthCheckService nttsHealthCheck)
     {
@@ -66,10 +72,12 @@ public partial class MainWindowViewModel : ViewModelBase
 
         ConnectionsTab = connectionsTab;
         TtsTab = ttsTab;
+        ProcessingOrderTab = processingOrderTab;
         IndividualVoicesTab = individualVoicesTab;
         AvailableVoicesTab = availableVoicesTab;
         LogsTab = logsTab;
         NttsTab = nttsTab;
+        UpdateTab = updateTab;
         NttsHealthCheck = nttsHealthCheck;
 
         // Запуск фоновой маршрутизации сообщений чата

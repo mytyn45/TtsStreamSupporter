@@ -1,0 +1,313 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TtsStreamSupporter.ViewModels"
+             xmlns:services="using:TtsStreamSupporter.Services"
+             x:Class="TtsStreamSupporter.Views.ProcessingOrderTab"
+             x:DataType="vm:ProcessingOrderTabViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="Border.section">
+            <Setter Property="Background" Value="{DynamicResource AppCardBackground}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AppCardBorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="12"/>
+            <Setter Property="BoxShadow" Value="0 2 8 0 #12000000"/>
+        </Style>
+
+        <Style Selector="TextBlock.sectionTitle">
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppTextPrimary}"/>
+        </Style>
+
+        <Style Selector="Border.stepCard.draggable">
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+
+        <Style Selector="Border.stepCard.dragging">
+            <Setter Property="BoxShadow" Value="0 4 12 0 #38000000"/>
+        </Style>
+    </UserControl.Styles>
+
+    <Grid ColumnDefinitions="390,*" ColumnSpacing="10" Margin="6" VerticalAlignment="Stretch">
+
+        <!-- ================= ЛЕВАЯ КОЛОНКА: 7 шагов радуги (Порядок обработки) ================= -->
+        <Border Grid.Column="0" Classes="section" VerticalAlignment="Stretch">
+            <Grid RowDefinitions="Auto,Auto,*" RowSpacing="8">
+
+                <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <TextBlock Grid.Column="0"
+                               Classes="sectionTitle"
+                               Text="🌈 Порядок обработки"
+                               VerticalAlignment="Center"/>
+                    <Button Grid.Column="1"
+                            Content="По умолчанию"
+                            Command="{Binding ResetDefaultOrderCommand}"
+                            ToolTip.Tip="Вернуть стандартный порядок шагов (1–7)"
+                            Padding="8,4"
+                            FontSize="11"/>
+                </Grid>
+
+                <TextBlock Grid.Row="1"
+                           Text="Шаги 1–6 можно перетаскивать за сам блок или менять стрелками. 7-й шаг всегда последний."
+                           FontSize="11.5"
+                           Foreground="{DynamicResource AppTextSecondary}"
+                           TextWrapping="Wrap"/>
+
+                <ScrollViewer Grid.Row="2"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled">
+                    <Border x:Name="StepsDragHost"
+                            Background="Transparent"
+                            PointerPressed="OnStepsPointerPressed"
+                            PointerMoved="OnStepsPointerMoved"
+                            PointerReleased="OnStepsPointerReleased"
+                            PointerCaptureLost="OnStepsPointerCaptureLost">
+                        <ItemsControl x:Name="StepsItemsControl"
+                                      ItemsSource="{Binding PipelineSteps}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ProcessingStepItemViewModel">
+                                    <Border Classes="stepCard"
+                                            Classes.draggable="{Binding !IsLocked}"
+                                            Classes.dragging="{Binding IsDragging}"
+                                            Background="{Binding RowBackground}"
+                                            BorderBrush="{Binding RowBorderBrush}"
+                                            BorderThickness="{Binding RowBorderThickness}"
+                                            Opacity="{Binding RowOpacity}"
+                                            CornerRadius="8"
+                                            Padding="8,7"
+                                            Margin="0,0,0,6">
+                                        <Grid ColumnDefinitions="Auto,28,Auto,*,Auto" ColumnSpacing="7">
+
+                                            <!-- Маркер перетаскивания -->
+                                            <TextBlock Grid.Column="0"
+                                                       Text="⠿"
+                                                       FontSize="14"
+                                                       Opacity="0.45"
+                                                       Foreground="{DynamicResource AppTextSecondary}"
+                                                       VerticalAlignment="Center"
+                                                       IsVisible="{Binding !IsLocked}"
+                                                       ToolTip.Tip="Потяните за блок, чтобы изменить порядок"/>
+                                            <Border Grid.Column="0"
+                                                    Width="9"
+                                                    IsVisible="{Binding IsLocked}"/>
+
+                                            <!-- Номер шага (1..7 радугой) -->
+                                            <Border Grid.Column="1"
+                                                    Background="{Binding BadgeBackground}"
+                                                    Width="26"
+                                                    Height="26"
+                                                    CornerRadius="6"
+                                                    VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding StepNumber}"
+                                                           Foreground="{Binding BadgeForeground}"
+                                                           FontWeight="Bold"
+                                                           FontSize="13"
+                                                           HorizontalAlignment="Center"
+                                                           VerticalAlignment="Center"/>
+                                            </Border>
+
+                                            <!-- Чекбокс включения/отключения шага (для шагов 1..5) -->
+                                            <CheckBox Grid.Column="2"
+                                                      IsChecked="{Binding IsEnabled}"
+                                                      IsVisible="{Binding CanToggleEnabled}"
+                                                      ToolTip.Tip="Включить или отключить этот этап обработки"
+                                                      VerticalAlignment="Center"
+                                                      Margin="0,0,-4,0"/>
+
+                                            <!-- Название и описание шага -->
+                                            <StackPanel Grid.Column="3" Spacing="2" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Title}"
+                                                           FontSize="12.5"
+                                                           FontWeight="Bold"
+                                                           Foreground="{DynamicResource AppTextPrimary}"
+                                                           TextWrapping="Wrap"/>
+                                                <TextBlock Text="{Binding Subtitle}"
+                                                           FontSize="10.5"
+                                                           Foreground="{DynamicResource AppTextSecondary}"
+                                                           TextWrapping="Wrap"/>
+                                            </StackPanel>
+
+                                            <!-- Кнопки перемещения вверх/вниз или значок блокировки 7-го шага -->
+                                            <Panel Grid.Column="4" VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal"
+                                                            Spacing="3"
+                                                            IsVisible="{Binding !IsLocked}">
+                                                    <Button Content="▲"
+                                                            Command="{Binding MoveUpCommand}"
+                                                            IsEnabled="{Binding CanMoveUp}"
+                                                            ToolTip.Tip="Переместить выше"
+                                                            Padding="6,3"
+                                                            FontSize="10"/>
+                                                    <Button Content="▼"
+                                                            Command="{Binding MoveDownCommand}"
+                                                            IsEnabled="{Binding CanMoveDown}"
+                                                            ToolTip.Tip="Переместить ниже"
+                                                            Padding="6,3"
+                                                            FontSize="10"/>
+                                                </StackPanel>
+
+                                                <Border IsVisible="{Binding IsLocked}"
+                                                        Background="{Binding BadgeBackground}"
+                                                        CornerRadius="5"
+                                                        Padding="6,3"
+                                                        ToolTip.Tip="Этот шаг всегда выполняется последним">
+                                                    <TextBlock Text="🔒 7-й"
+                                                               Foreground="{Binding BadgeForeground}"
+                                                               FontSize="10.5"
+                                                               FontWeight="Bold"/>
+                                                </Border>
+                                            </Panel>
+
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
+                </ScrollViewer>
+
+            </Grid>
+        </Border>
+
+        <!-- ================= ПРАВАЯ КОЛОНКА: Логи преобразования сообщений (радугой 1..7) ================= -->
+        <Border Grid.Column="1" Classes="section" VerticalAlignment="Stretch">
+            <Grid RowDefinitions="Auto,Auto,*" RowSpacing="8">
+
+                <!-- Заголовок и очистка -->
+                <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <TextBlock Grid.Column="0"
+                               Classes="sectionTitle"
+                               Text="📋 Логи изменения сообщений по шагам"
+                               VerticalAlignment="Center"/>
+                    <Button Grid.Column="1"
+                            Content="Очистить логи"
+                            Command="{Binding ClearPipelineLogsCommand}"
+                            Padding="8,4"
+                            FontSize="11"/>
+                </Grid>
+
+                <!-- Строка быстрой проверки цепочки без озвучки -->
+                <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                    <TextBox Grid.Column="0"
+                             Text="{Binding TestMessageInput}"
+                             PlaceholderText="Проверить текст по шагам (например: Привет 😂 https://twitch.tv *тест*)"/>
+                    <Button Grid.Column="1"
+                            Content="Проверить"
+                            Command="{Binding RunTestMessageCommand}"
+                            ToolTip.Tip="Прогнать тестовое сообщение через 7 шагов без отправки на озвучку"
+                            Padding="10,5"
+                            FontSize="12"/>
+                </Grid>
+
+                <!-- Список записей обработки -->
+                <Border Grid.Row="2"
+                        Background="{DynamicResource AppItemBackground}"
+                        BorderBrush="{DynamicResource AppItemBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        ClipToBounds="True">
+                    <ListBox ItemsSource="{Binding PipelineLogs}"
+                             Background="Transparent"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             ScrollViewer.IsScrollInertiaEnabled="True"
+                             VerticalAlignment="Stretch">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="services:PipelineMessageLogEntry">
+                                <Border Background="{DynamicResource AppCardBackground}"
+                                        BorderBrush="{DynamicResource AppCardBorderBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="8"
+                                        Padding="10,8"
+                                        Margin="0,2">
+                                    <StackPanel Spacing="6">
+
+                                        <!-- Шапка сообщения -->
+                                        <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8">
+                                            <TextBlock Grid.Column="0"
+                                                       Text="{Binding TimeText}"
+                                                       FontFamily="Consolas,Menlo,Monospace"
+                                                       FontSize="11"
+                                                       Foreground="{DynamicResource AppTextMuted}"
+                                                       VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="1"
+                                                       Text="{Binding HeaderText}"
+                                                       FontSize="12"
+                                                       FontWeight="Bold"
+                                                       Foreground="{DynamicResource AppTextPrimary}"
+                                                       VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="2"
+                                                       Text="{Binding OriginalMessage, StringFormat='Исходное: &quot;{0}&quot;'}"
+                                                       FontSize="12"
+                                                       Foreground="{DynamicResource AppTextSecondary}"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       ToolTip.Tip="{Binding OriginalMessage}"
+                                                       VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="3"
+                                                       Text="{Binding FinalStatus}"
+                                                       FontSize="11"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource AppTextMuted}"
+                                                       VerticalAlignment="Center"/>
+                                        </Grid>
+
+                                        <!-- 7 шагов прохождения конвейера (цветами радуги 1..7) -->
+                                        <ItemsControl ItemsSource="{Binding Steps}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="services:PipelineStepTrace">
+                                                    <Border Background="{Binding RowBackground}"
+                                                            BorderBrush="{Binding RowBorderBrush}"
+                                                            BorderThickness="1"
+                                                            CornerRadius="5"
+                                                            Padding="6,3"
+                                                            Margin="0,1">
+                                                        <Grid ColumnDefinitions="20,185,*" ColumnSpacing="6">
+                                                            <Border Grid.Column="0"
+                                                                    Background="{Binding BadgeBackground}"
+                                                                    Width="18"
+                                                                    Height="18"
+                                                                    CornerRadius="4"
+                                                                    VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding StepNumber}"
+                                                                           Foreground="{Binding BadgeForeground}"
+                                                                           FontSize="10"
+                                                                           FontWeight="Bold"
+                                                                           HorizontalAlignment="Center"
+                                                                           VerticalAlignment="Center"/>
+                                                            </Border>
+
+                                                            <TextBlock Grid.Column="1"
+                                                                       Text="{Binding StepTitle}"
+                                                                       FontSize="11"
+                                                                       FontWeight="SemiBold"
+                                                                       Foreground="{DynamicResource AppTextPrimary}"
+                                                                       TextTrimming="CharacterEllipsis"
+                                                                       VerticalAlignment="Center"/>
+
+                                                            <TextBlock Grid.Column="2"
+                                                                       Text="{Binding DetailText}"
+                                                                       FontSize="11.5"
+                                                                       FontWeight="{Binding DetailFontWeight}"
+                                                                       Foreground="{Binding DetailForeground}"
+                                                                       TextWrapping="Wrap"
+                                                                       VerticalAlignment="Center"/>
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Border>
+
+            </Grid>
+        </Border>
+
+    </Grid>
+</UserControl>

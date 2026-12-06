@@ -51,4 +51,16 @@ public partial class TtsTab : UserControl
             }
         }
     }
+
+    private void OnCharsToRemoveDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if (e.Source is Visual visual)
+        {
+            var item = visual.FindAncestorOfType<ListBoxItem>()?.DataContext as string;
+            if (item != null && DataContext is TtsTabViewModel vm)
+            {
+                vm.PopulateCharToRemoveInput(item);
+            }
+        }
+    }
 }

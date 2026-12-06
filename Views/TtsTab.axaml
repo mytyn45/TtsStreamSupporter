@@ -30,9 +30,9 @@
 
         <!-- Подвкладки списков -->
         <Style Selector="TabControl.subTabs TabItem">
-            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontSize" Value="11.5"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Padding" Value="7,4"/>
+            <Setter Property="Padding" Value="6,4"/>
             <Setter Property="Margin" Value="0,0,2,0"/>
             <Setter Property="CornerRadius" Value="6,6,0,0"/>
             <Setter Property="BorderThickness" Value="1,1,1,0"/>
@@ -606,7 +606,70 @@
                         </Grid>
                     </TabItem>
 
-                    <!-- Вкладка 3: Чёрный список -->
+                    <!-- Вкладка 3: Удалить символ -->
+                    <TabItem Header="Удалить символ">
+                        <Grid RowDefinitions="Auto,Auto,*" RowSpacing="6" Margin="0,6,0,0">
+                            <!-- Форма ввода -->
+                            <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="4">
+                                <TextBox Grid.Column="0"
+                                         PlaceholderText="Символ для удаления из озвучки"
+                                         Text="{Binding TextBoxCharToRemove}"/>
+                                <Button Grid.Column="1"
+                                        Content="✕"
+                                        ToolTip.Tip="Очистить поле ввода"
+                                        Command="{Binding ButtonClearCharToRemoveInput}"
+                                        VerticalAlignment="Center"
+                                        Padding="6,4"/>
+                                <Button Grid.Column="2"
+                                        Content="Добавить"
+                                        Command="{Binding ButtonAddCharToRemove}"
+                                        Padding="7,4"
+                                        FontSize="12"/>
+                                <Button Grid.Column="3"
+                                        Content="Удалить"
+                                        Command="{Binding ButtonRemoveCharToRemove}"
+                                        Padding="7,4"
+                                        FontSize="12"/>
+                            </Grid>
+
+                            <!-- Оповещение о совпадении -->
+                            <Border Grid.Row="1"
+                                    Background="{DynamicResource AppAlertInfoBg}"
+                                    BorderBrush="{DynamicResource AppAlertInfoBorder}"
+                                    BorderThickness="1"
+                                    CornerRadius="4"
+                                    Padding="6,3"
+                                    IsVisible="{Binding IsCharToRemoveExactMatchFound}">
+                                <TextBlock Text="Такой символ уже есть в списке удаления"
+                                           Foreground="{DynamicResource AppAlertInfoFg}"
+                                           FontWeight="Bold"
+                                           FontSize="12"/>
+                            </Border>
+
+                            <!-- Список -->
+                            <Border Grid.Row="2"
+                                    BorderBrush="{DynamicResource AppItemBorderBrush}" BorderThickness="1"
+                                    CornerRadius="4"
+                                    ClipToBounds="True">
+                                <ListBox ItemsSource="{Binding FilteredCharsToRemove}"
+                                         SelectedItem="{Binding SelectedCharToRemove}"
+                                         DoubleTapped="OnCharsToRemoveDoubleTapped"
+                                         MinHeight="175"
+                                         VerticalAlignment="Stretch"
+                                         ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                         ScrollViewer.IsScrollInertiaEnabled="True">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding}" Padding="6,2" TextWrapping="Wrap"/>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </Border>
+                        </Grid>
+                    </TabItem>
+
+                    <!-- Вкладка 4: Чёрный список -->
                     <TabItem Header="Чёрный список">
                         <Grid RowDefinitions="Auto,*" RowSpacing="6" Margin="0,6,0,0">
                             <!-- Форма ввода -->

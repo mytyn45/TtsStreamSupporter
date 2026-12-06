@@ -16,6 +16,7 @@ public class TtsMessageProcessing
     private readonly SettingsService _settings;
     private readonly IndividualVoiceService _individualVoiceService;
     private readonly MessageQueue _messageQueue;
+    private readonly MessagePipelineLogService? _pipelineLogService;
 
     // Скомпилированные регулярные выражения для максимальной производительности
     private static readonly Regex MultiDotRegex = new(@"\.{2,}", RegexOptions.Compiled);
@@ -30,11 +31,13 @@ public class TtsMessageProcessing
     public TtsMessageProcessing(
         SettingsService settings,
         MessageQueue messageQueue,
-        IndividualVoiceService individualVoiceService)
+        IndividualVoiceService individualVoiceService,
+        MessagePipelineLogService? pipelineLogService = null)
     {
         _settings = settings;
         _messageQueue = messageQueue;
         _individualVoiceService = individualVoiceService;
+        _pipelineLogService = pipelineLogService;
     }
 
     public async Task<TtsProcessResult> ProcessIncomingMessage(
@@ -154,132 +157,20 @@ public class TtsMessageProcessing
         }
 
         // ==============================
-        // ОБРАБОТКА ТЕКСТА
+        // КОНВЕЙЕР ОБРАБОТКИ ТЕКСТА (ПО ВЫБРАННОМУ ПОРЯДКУ 1..7)
         // ==============================
 
-        string processedMessage = message;
+        string voiceLabel = nttsSpeaker != null
+            ? $"NTTS: {nttsSpeaker}"
+            : individualVoice != null
+                ? individualVoice.Name
+                : (_settings.Settings.SelectedSingleVoice ?? "Стандартный");
 
-        // Многоточия / несколько точек
-        processedMessage = MultiDotRegex.Replace(processedMessage, " . ");
-
-        // Ссылки → слово "ссылка"
-        processedMessage = LinkRegex.Replace(processedMessage, "ссылка");
-
-        // Эмодзи
-        if (_settings.Settings.RemoveEmoji)
-        {
-            processedMessage = EmojiRegex.Replace(processedMessage, string.Empty);
-        }
-
-        // ==============================
-        // ЗАМЕНА СЛОВ И ФРАЗ
-        // ==============================
-
-        if (_settings.Settings.WordReplacements is { Count: > 0 })
-        {
-            // 1. Сначала заменяем фразы, содержащие пробелы (пропуская исключения)
-            foreach (var kvp in _settings.Settings.WordReplacements)
-            {
-                if (kvp.Key.Contains(' ') && !string.IsNullOrWhiteSpace(kvp.Key))
-                {
-                    if (IsWordException(kvp.Key))
-                        continue;
-
-                    processedMessage = Regex.Replace(
-                        processedMessage,
-                        Regex.Escape(kvp.Key),
-                        kvp.Value,
-                        RegexOptions.IgnoreCase);
-                }
-            }
-
-            // 2. Отдельные слова с сохранением знаков препинания
-            var processed = new StringBuilder(processedMessage.Length);
-            string[] words = WhitespaceRegex.Split(processedMessage);
-
-            foreach (string word in words)
-            {
-                if (string.IsNullOrEmpty(word))
-                    continue;
-
-                var (leading, core, trailing) = SplitPunctuation(word);
-
-                // Если слово (с пунктуацией или без нее) находится в списке исключений — замена запрещена
-                if ((!string.IsNullOrEmpty(core) && IsWordException(core)) || IsWordException(word))
-                {
-                    processed.Append(word);
-                }
-                else if (!string.IsNullOrEmpty(core) && TryGetWordReplacement(core, out string? coreReplacement))
-                {
-                    processed.Append(leading).Append(coreReplacement).Append(trailing);
-                }
-                else if (TryGetWordReplacement(word, out string? directReplacement))
-                {
-                    processed.Append(directReplacement);
-                }
-                else
-                {
-                    processed.Append(word);
-                }
-
-                processed.Append(' ');
-            }
-
-            processedMessage = processed.ToString().Trim();
-        }
-
-        // ==============================
-        // ЗАМЕНА СЛОВ ПРИ СОВПАДЕНИИ ЧАСТИ СИМВОЛОВ (CharWordReplacements)
-        // ==============================
-
-        if (_settings.Settings.CharWordReplacements is { Count: > 0 })
-        {
-            var processed = new StringBuilder(processedMessage.Length);
-            string[] words = WhitespaceRegex.Split(processedMessage);
-
-            foreach (string word in words)
-            {
-                if (string.IsNullOrEmpty(word))
-                    continue;
-
-                var (leading, core, trailing) = SplitPunctuation(word);
-
-                // Если слово в списке исключений, защищаем его и от замены по частям символов
-                if ((!string.IsNullOrEmpty(core) && IsWordException(core)) || IsWordException(word))
-                {
-                    processed.Append(word);
-                    processed.Append(' ');
-                    continue;
-                }
-
-                string target = !string.IsNullOrEmpty(core) ? core : word;
-
-                if (TryGetCharWordReplacement(target, out string? replacement))
-                {
-                    processed.Append(leading).Append(replacement).Append(trailing);
-                }
-                else if (TryGetCharWordReplacement(word, out string? directReplacement))
-                {
-                    processed.Append(directReplacement);
-                }
-                else
-                {
-                    processed.Append(word);
-                }
-
-                processed.Append(' ');
-            }
-
-            processedMessage = processed.ToString().Trim();
-        }
-
-
-        // ==============================
-        // ТРАНСЛИТЕРАЦИЯ И ЗАМЕНА СИМВОЛОВ
-        // ==============================
-
-        processedMessage = Transliteration.LatinToCyrillic(processedMessage);
-        processedMessage = NormalizeTransliteratedChars(processedMessage);
+        string processedMessage = ExecuteOrderedPipeline(
+            rawMessage: message,
+            username: username,
+            platform: platform,
+            voiceLabel: voiceLabel);
 
         if (string.IsNullOrWhiteSpace(processedMessage))
             return TtsProcessResult.Empty();
@@ -360,6 +251,275 @@ public class TtsMessageProcessing
         }
 
         return false;
+    }
+
+    public void SimulatePipelineForLog(string sampleMessage)
+    {
+        if (string.IsNullOrWhiteSpace(sampleMessage))
+            return;
+
+        _ = ExecuteOrderedPipeline(
+            rawMessage: sampleMessage,
+            username: "Тест",
+            platform: "Проверка",
+            voiceLabel: "Тест (без озвучки)",
+            isDryRun: true);
+    }
+
+    private string ExecuteOrderedPipeline(
+        string rawMessage,
+        string username,
+        string platform,
+        string voiceLabel,
+        bool isDryRun = false)
+    {
+        var stepsOrder = ProcessingPipelineDefaults.NormalizeOrder(_settings.Settings.MessageProcessingOrder);
+        var stepTraces = new List<PipelineStepTrace>(stepsOrder.Count);
+
+        string current = rawMessage;
+
+        for (int i = 0; i < stepsOrder.Count; i++)
+        {
+            var step = stepsOrder[i];
+            string title = ProcessingPipelineDefaults.GetStepTitle(step.StepType);
+            string before = current;
+
+            if (step.StepType == ProcessingStepType.SpeakMessage)
+            {
+                string prepared = PrepareForSpeechSynthesis(current);
+                current = prepared;
+
+                string speakDetail = string.IsNullOrWhiteSpace(prepared)
+                    ? "Текст пуст — озвучивание отменено"
+                    : isDryRun
+                        ? $"Итоговый текст для синтеза: \"{prepared}\""
+                        : $"Отправлено на озвучку [{voiceLabel}]: \"{prepared}\"";
+
+                stepTraces.Add(new PipelineStepTrace
+                {
+                    ZeroBasedIndex = i,
+                    StepTitle = title,
+                    DetailText = speakDetail,
+                    WasModified = !string.Equals(before, prepared, StringComparison.Ordinal),
+                    IsSpeakStep = true
+                });
+                continue;
+            }
+
+            if (step.StepType == ProcessingStepType.RainbowPlaceholder)
+            {
+                stepTraces.Add(new PipelineStepTrace
+                {
+                    ZeroBasedIndex = i,
+                    StepTitle = title,
+                    DetailText = $"Заглушка (без изменений): \"{current}\"",
+                    WasModified = false
+                });
+                continue;
+            }
+
+            if (!step.IsEnabled)
+            {
+                stepTraces.Add(new PipelineStepTrace
+                {
+                    ZeroBasedIndex = i,
+                    StepTitle = title,
+                    DetailText = $"Шаг отключён — текст без изменений: \"{current}\"",
+                    IsSkipped = true
+                });
+                continue;
+            }
+
+            current = step.StepType switch
+            {
+                ProcessingStepType.RemoveEmoji => ApplyRemoveEmojiStep(current),
+                ProcessingStepType.ReplaceLinks => ApplyReplaceLinksStep(current),
+                ProcessingStepType.WordReplacements => ApplyWordReplacementsStep(current),
+                ProcessingStepType.CharReplacements => ApplyCharWordReplacementsStep(current),
+                ProcessingStepType.RemoveChars => RemoveConfiguredChars(current),
+                _ => current
+            };
+
+            bool changed = !string.Equals(before, current, StringComparison.Ordinal);
+            string detail = changed
+                ? $"Изменено: \"{before}\" → \"{current}\""
+                : $"Без изменений: \"{current}\"";
+
+            stepTraces.Add(new PipelineStepTrace
+            {
+                ZeroBasedIndex = i,
+                StepTitle = title,
+                DetailText = detail,
+                WasModified = changed
+            });
+        }
+
+        if (_pipelineLogService != null)
+        {
+            string finalStatus = string.IsNullOrWhiteSpace(current)
+                ? "Пропущено (пустой результат)"
+                : isDryRun
+                    ? "Тестовый прогон завершён"
+                    : $"Озвучено ({voiceLabel})";
+
+            _pipelineLogService.AddEntry(new PipelineMessageLogEntry
+            {
+                Timestamp = DateTime.Now,
+                Platform = platform,
+                Username = string.IsNullOrWhiteSpace(username) ? "Аноним" : username,
+                OriginalMessage = rawMessage,
+                FinalStatus = finalStatus,
+                Steps = stepTraces
+            });
+        }
+
+        return current;
+    }
+
+    private static string ApplyRemoveEmojiStep(string text)
+    {
+        if (string.IsNullOrEmpty(text))
+            return string.Empty;
+
+        string cleaned = EmojiRegex.Replace(text, string.Empty);
+        return WhitespaceRegex.Replace(cleaned, " ").Trim();
+    }
+
+    private static string ApplyReplaceLinksStep(string text)
+    {
+        if (string.IsNullOrEmpty(text))
+            return string.Empty;
+
+        return LinkRegex.Replace(text, "link");
+    }
+
+    private string ApplyWordReplacementsStep(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text) || _settings.Settings.WordReplacements is not { Count: > 0 })
+            return text;
+
+        string processedMessage = text;
+
+        // 1. Сначала заменяем фразы, содержащие пробелы (пропуская исключения)
+        foreach (var kvp in _settings.Settings.WordReplacements)
+        {
+            if (kvp.Key.Contains(' ') && !string.IsNullOrWhiteSpace(kvp.Key))
+            {
+                if (IsWordException(kvp.Key))
+                    continue;
+
+                processedMessage = Regex.Replace(
+                    processedMessage,
+                    Regex.Escape(kvp.Key),
+                    kvp.Value,
+                    RegexOptions.IgnoreCase);
+            }
+        }
+
+        // 2. Отдельные слова с сохранением знаков препинания
+        var processed = new StringBuilder(processedMessage.Length);
+        string[] words = WhitespaceRegex.Split(processedMessage);
+
+        foreach (string word in words)
+        {
+            if (string.IsNullOrEmpty(word))
+                continue;
+
+            var (leading, core, trailing) = SplitPunctuation(word);
+
+            if ((!string.IsNullOrEmpty(core) && IsWordException(core)) || IsWordException(word))
+            {
+                processed.Append(word);
+            }
+            else if (!string.IsNullOrEmpty(core) && TryGetWordReplacement(core, out string? coreReplacement))
+            {
+                processed.Append(leading).Append(coreReplacement).Append(trailing);
+            }
+            else if (TryGetWordReplacement(word, out string? directReplacement))
+            {
+                processed.Append(directReplacement);
+            }
+            else
+            {
+                processed.Append(word);
+            }
+
+            processed.Append(' ');
+        }
+
+        return processed.ToString().Trim();
+    }
+
+    private string ApplyCharWordReplacementsStep(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text) || _settings.Settings.CharWordReplacements is not { Count: > 0 })
+            return text;
+
+        var processed = new StringBuilder(text.Length);
+        string[] words = WhitespaceRegex.Split(text);
+
+        foreach (string word in words)
+        {
+            if (string.IsNullOrEmpty(word))
+                continue;
+
+            var (leading, core, trailing) = SplitPunctuation(word);
+
+            if ((!string.IsNullOrEmpty(core) && IsWordException(core)) || IsWordException(word))
+            {
+                processed.Append(word);
+                processed.Append(' ');
+                continue;
+            }
+
+            string target = !string.IsNullOrEmpty(core) ? core : word;
+
+            if (TryGetCharWordReplacement(target, out string? replacement))
+            {
+                processed.Append(leading).Append(replacement).Append(trailing);
+            }
+            else if (TryGetCharWordReplacement(word, out string? directReplacement))
+            {
+                processed.Append(directReplacement);
+            }
+            else
+            {
+                processed.Append(word);
+            }
+
+            processed.Append(' ');
+        }
+
+        return processed.ToString().Trim();
+    }
+
+    private static string PrepareForSpeechSynthesis(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return string.Empty;
+
+        string prepared = MultiDotRegex.Replace(text, " . ");
+        prepared = Transliteration.LatinToCyrillic(prepared);
+        prepared = NormalizeTransliteratedChars(prepared);
+        return WhitespaceRegex.Replace(prepared, " ").Trim();
+    }
+
+    private string RemoveConfiguredChars(string text)
+    {
+        var charsToRemove = _settings.Settings.CharsToRemove;
+        if (string.IsNullOrEmpty(text) || charsToRemove is not { Count: > 0 })
+            return text;
+
+        string result = text;
+        foreach (string symbol in charsToRemove)
+        {
+            if (!string.IsNullOrEmpty(symbol))
+            {
+                result = result.Replace(symbol, string.Empty, StringComparison.Ordinal);
+            }
+        }
+
+        return WhitespaceRegex.Replace(result, " ").Trim();
     }
 
     private static (string leading, string core, string trailing) SplitPunctuation(string word)

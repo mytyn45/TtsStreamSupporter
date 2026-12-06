@@ -46,6 +46,7 @@ public class AppSettings
     public int WordReplacementMaxErrors { get; set; } = 0;
     public HashSet<string> WordReplacementExceptions { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, string> CharWordReplacements { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    public HashSet<string> CharsToRemove { get; set; } = new(StringComparer.Ordinal);
 
     public bool CheckBoxNttsVoicesIsEnabled { get; set; }
     public string? NttsApi { get; set; } = "";
@@ -59,5 +60,7 @@ public class AppSettings
     public int TtsDelayTime { get; set; } = 0;
 
     public bool RemoveEmoji { get; set; }
+    public List<ProcessingStepConfig> MessageProcessingOrder { get; set; } = ProcessingPipelineDefaults.CreateDefaultOrder();
     public bool IsDarkTheme { get; set; }
+    public bool CheckForUpdatesEnabled { get; set; } = true;
 }

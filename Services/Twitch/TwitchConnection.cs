@@ -15,6 +15,10 @@ public class TwitchConnection : ConnectionBase
     private const int TwitchIrcSslPort = 6697;
     private const int TwitchIrcPlainPort = 6667;
 
+    // Без UTF-8 BOM! Иначе StreamWriter добавляет \uFEFF перед первой строкой "CAP REQ",
+    // и Twitch отклоняет её как "421 \uFEFFCAP :Unknown command", отключая все IRC-теги (включая custom-reward-id).
+    private static readonly Encoding Utf8NoBom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+
     private TcpClient? _client;
     private StreamReader? _reader;
     private StreamWriter? _writer;
@@ -323,15 +327,36 @@ public class TwitchConnection : ConnectionBase
             ? default
             : commandAndParams.Slice(spaceAfterCmd + 1);
 
+        if (commandSpan.Equals("CAP", StringComparison.OrdinalIgnoreCase))
+        {
+            if (paramsSpan.Contains("ACK", StringComparison.OrdinalIgnoreCase))
+            {
+                Log.Information("[Twitch] IRC теги успешно активированы (CAP ACK).");
+            }
+            else
+            {
+                Log.Warning("[Twitch] Ответ CAP от сервера: {Params}", paramsSpan.ToString());
+            }
+            return;
+        }
+
+        if (commandSpan.Equals("421", StringComparison.OrdinalIgnoreCase))
+        {
+            Log.Warning("[Twitch] Сервер отклонил неизвестную IRC-команду: {Message}", rawSpan.ToString());
+            return;
+        }
+
         if (commandSpan.Equals("NOTICE", StringComparison.OrdinalIgnoreCase))
         {
             Log.Warning("[Twitch] NOTICE #{Channel}: {Message}", _channelName, rawSpan.ToString());
             return;
         }
 
-        if (commandSpan.Equals("PRIVMSG", StringComparison.OrdinalIgnoreCase))
+        if (commandSpan.Equals("PRIVMSG", StringComparison.OrdinalIgnoreCase) ||
+            commandSpan.Equals("USERNOTICE", StringComparison.OrdinalIgnoreCase))
         {
-            ParseMessage(tagsSpan, prefixSpan, paramsSpan);
+            bool isPrivMsg = commandSpan.Equals("PRIVMSG", StringComparison.OrdinalIgnoreCase);
+            ParseMessage(tagsSpan, prefixSpan, paramsSpan, isPrivMsg);
         }
     }
 
@@ -431,8 +456,8 @@ public class TwitchConnection : ConnectionBase
                     Log.Information("[Twitch] SSL/TLS шифрование успешно установлено.");
                 }
 
-                var reader = new StreamReader(stream, Encoding.UTF8);
-                var writer = new StreamWriter(stream, Encoding.UTF8)
+                var reader = new StreamReader(stream, Utf8NoBom);
+                var writer = new StreamWriter(stream, Utf8NoBom)
                 {
                     NewLine = "\r\n",
                     AutoFlush = true
@@ -494,15 +519,19 @@ public class TwitchConnection : ConnectionBase
     private void ParseMessage(
         ReadOnlySpan<char> tagsSpan,
         ReadOnlySpan<char> prefixSpan,
-        ReadOnlySpan<char> paramsSpan)
+        ReadOnlySpan<char> paramsSpan,
+        bool isPrivMsg = true)
     {
         int colonIndex = paramsSpan.IndexOf(" :", StringComparison.Ordinal);
-        if (colonIndex == -1)
+        if (colonIndex == -1 && isPrivMsg)
         {
             return;
         }
 
-        string text = paramsSpan.Slice(colonIndex + 2).ToString();
+        string text = colonIndex == -1
+            ? string.Empty
+            : paramsSpan.Slice(colonIndex + 2).ToString();
+
         if (text.Length >= 9 &&
             text.StartsWith("\u0001ACTION ", StringComparison.Ordinal) &&
             text.EndsWith('\u0001'))
@@ -513,10 +542,11 @@ public class TwitchConnection : ConnectionBase
         bool isHighlighted = false;
         string? customRewardId = null;
         string? displayName = null;
+        string? loginTag = null;
 
         if (!tagsSpan.IsEmpty)
         {
-            ParseIrcTags(tagsSpan, out isHighlighted, out customRewardId, out displayName);
+            ParseIrcTags(tagsSpan, out isHighlighted, out customRewardId, out displayName, out loginTag);
         }
 
         string username = string.Empty;
@@ -528,6 +558,10 @@ public class TwitchConnection : ConnectionBase
         else if (!string.IsNullOrWhiteSpace(displayName))
         {
             username = displayName;
+        }
+        else if (!string.IsNullOrWhiteSpace(loginTag))
+        {
+            username = loginTag;
         }
 
         if (string.IsNullOrWhiteSpace(username))
@@ -569,6 +603,11 @@ public class TwitchConnection : ConnectionBase
             }
         }
 
+        if (!isPrivMsg && string.IsNullOrWhiteSpace(text))
+        {
+            return;
+        }
+
         try
         {
             MessageReceived?.Invoke(
@@ -592,11 +631,13 @@ public class TwitchConnection : ConnectionBase
         ReadOnlySpan<char> tagsSpan,
         out bool isHighlighted,
         out string? customRewardId,
-        out string? displayName)
+        out string? displayName,
+        out string? loginTag)
     {
         isHighlighted = false;
         customRewardId = null;
         displayName = null;
+        loginTag = null;
 
         while (!tagsSpan.IsEmpty)
         {
@@ -631,6 +672,10 @@ public class TwitchConnection : ConnectionBase
                     else if (key.Equals("display-name", StringComparison.OrdinalIgnoreCase))
                     {
                         displayName = UnescapeTagValue(val);
+                    }
+                    else if (key.Equals("login", StringComparison.OrdinalIgnoreCase))
+                    {
+                        loginTag = UnescapeTagValue(val);
                     }
                 }
             }

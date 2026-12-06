@@ -263,6 +263,23 @@ public partial class TtsTabViewModel : ViewModelBase
     public ObservableCollection<WordReplacementItemViewModel> FilteredCharWordReplacements { get; } = new();
 
     // =========================================================
+    // УДАЛЕНИЕ СИМВОЛОВ
+    // =========================================================
+
+    private readonly List<string> _allCharsToRemove = new();
+
+    [ObservableProperty]
+    private string? _textBoxCharToRemove;
+
+    [ObservableProperty]
+    private string? _selectedCharToRemove;
+
+    [ObservableProperty]
+    private bool _isCharToRemoveExactMatchFound;
+
+    public ObservableCollection<string> FilteredCharsToRemove { get; } = new();
+
+    // =========================================================
     // КОНСТРУКТОР
     // =========================================================
 
@@ -363,6 +380,14 @@ public partial class TtsTabViewModel : ViewModelBase
                 _allCharWordReplacements.Add(new WordReplacementItemViewModel(kvp.Key, kvp.Value));
         }
         ApplyCharFilter();
+
+        // Удаление символов
+        if (_settings.Settings.CharsToRemove != null)
+        {
+            foreach (var sym in _settings.Settings.CharsToRemove)
+                _allCharsToRemove.Add(sym);
+        }
+        ApplyCharsToRemoveFilter();
 
         // Выбор первого доступного голоса, если не сохранен
         if (string.IsNullOrWhiteSpace(_comboBoxSelectedItemInstalledVoices))
@@ -1103,6 +1128,91 @@ public partial class TtsTabViewModel : ViewModelBase
     }
 
     // =========================================================
+    // CHARS TO REMOVE (УДАЛЕНИЕ СИМВОЛОВ)
+    // =========================================================
+
+    partial void OnTextBoxCharToRemoveChanged(string? value)
+    {
+        ApplyCharsToRemoveFilter();
+    }
+
+    [RelayCommand]
+    private void AddCharToRemove()
+    {
+        string? sym = TextBoxCharToRemove?.Trim();
+        if (string.IsNullOrEmpty(sym))
+            return;
+
+        if (!_allCharsToRemove.Contains(sym, StringComparer.Ordinal))
+        {
+            _allCharsToRemove.Insert(0, sym);
+            _settings.Settings.CharsToRemove = _allCharsToRemove.ToHashSet(StringComparer.Ordinal);
+            _ = _settings.DelayedSave();
+        }
+
+        TextBoxCharToRemove = string.Empty;
+        ApplyCharsToRemoveFilter();
+    }
+
+    [RelayCommand]
+    private void RemoveCharToRemove()
+    {
+        string? target = SelectedCharToRemove;
+        if (string.IsNullOrEmpty(target) && !string.IsNullOrWhiteSpace(TextBoxCharToRemove))
+        {
+            string typed = TextBoxCharToRemove.Trim();
+            target = _allCharsToRemove.FirstOrDefault(x => string.Equals(x, typed, StringComparison.Ordinal));
+        }
+
+        if (string.IsNullOrEmpty(target))
+            return;
+
+        _allCharsToRemove.Remove(target);
+        _settings.Settings.CharsToRemove = _allCharsToRemove.ToHashSet(StringComparer.Ordinal);
+        _ = _settings.DelayedSave();
+
+        SelectedCharToRemove = null;
+        TextBoxCharToRemove = string.Empty;
+        ApplyCharsToRemoveFilter();
+    }
+
+    [RelayCommand]
+    private void ClearCharToRemoveInput()
+    {
+        TextBoxCharToRemove = string.Empty;
+        SelectedCharToRemove = null;
+        ApplyCharsToRemoveFilter();
+    }
+
+    public void PopulateCharToRemoveInput(string symbol)
+    {
+        SelectedCharToRemove = symbol;
+        TextBoxCharToRemove = symbol;
+    }
+
+    private void ApplyCharsToRemoveFilter()
+    {
+        string query = TextBoxCharToRemove?.Trim() ?? string.Empty;
+        bool hasQuery = !string.IsNullOrEmpty(query);
+
+        FilteredCharsToRemove.Clear();
+        bool exactFound = false;
+
+        foreach (var sym in _allCharsToRemove)
+        {
+            if (!hasQuery || sym.Contains(query, StringComparison.Ordinal))
+            {
+                if (hasQuery && string.Equals(sym, query, StringComparison.Ordinal))
+                    exactFound = true;
+
+                FilteredCharsToRemove.Add(sym);
+            }
+        }
+
+        IsCharToRemoveExactMatchFound = exactFound;
+    }
+
+    // =========================================================
     // АЛИАСЫ КОМАНД ДЛЯ ПРИВЯЗОК XAML
     // =========================================================
 
@@ -1115,6 +1225,9 @@ public partial class TtsTabViewModel : ViewModelBase
     public IRelayCommand ButtonAddCharReplacement => AddCharReplacementCommand;
     public IRelayCommand ButtonRemoveCharReplacement => RemoveCharReplacementCommand;
     public IRelayCommand ButtonClearCharReplacementInputs => ClearCharReplacementInputsCommand;
+    public IRelayCommand ButtonAddCharToRemove => AddCharToRemoveCommand;
+    public IRelayCommand ButtonRemoveCharToRemove => RemoveCharToRemoveCommand;
+    public IRelayCommand ButtonClearCharToRemoveInput => ClearCharToRemoveInputCommand;
     public IRelayCommand<string?> ButtonToggleWordSort => ToggleWordSortCommand;
     public IRelayCommand ButtonAddWordException => AddWordExceptionCommand;
     public IRelayCommand ButtonRemoveWordException => RemoveWordExceptionCommand;

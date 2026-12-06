@@ -12,12 +12,14 @@ public static class ServiceCollectionExtensions
 
         // Сервисы ядра и настроек
         services.AddSingleton<SettingsService>();
+        services.AddSingleton<UpdateService>();
         services.AddSingleton<IVoiceDiscoveryService, VoiceDiscoveryService>();
         services.AddSingleton<NttsHealthCheckService>();
         services.AddSingleton<SpeechPlayerService>();
         services.AddSingleton<MessageQueue>();
         services.AddSingleton<NttsSpeakerLookupService>();
         services.AddSingleton<IndividualVoiceService>();
+        services.AddSingleton<MessagePipelineLogService>();
         services.AddSingleton<TtsMessageProcessing>();
 
         // Сетевые подключения
@@ -30,10 +32,12 @@ public static class ServiceCollectionExtensions
         // ViewModels
         services.AddSingleton<ConnectionsTabViewModel>();
         services.AddSingleton<TtsTabViewModel>();
+        services.AddSingleton<ProcessingOrderTabViewModel>();
         services.AddSingleton<LogsTabViewModel>();
         services.AddSingleton<IndividualVoicesTabViewModel>();
         services.AddSingleton<AvailableVoicesTabViewModel>();
         services.AddSingleton<NttsTabViewModel>();
+        services.AddSingleton<UpdateTabViewModel>();
         services.AddSingleton<MainWindowViewModel>();
 
         return services.BuildServiceProvider();

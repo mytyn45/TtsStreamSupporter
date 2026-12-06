@@ -1,0 +1,252 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TtsStreamSupporter.ViewModels"
+             x:Class="TtsStreamSupporter.Views.UpdateTab"
+             x:DataType="vm:UpdateTabViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="Border.section">
+            <Setter Property="Background" Value="{DynamicResource AppCardBackground}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AppCardBorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="14"/>
+            <Setter Property="BoxShadow" Value="0 2 8 0 #12000000"/>
+        </Style>
+
+        <Style Selector="Button.updateAction">
+            <Setter Property="Background" Value="#2F8568"/>
+            <Setter Property="BorderBrush" Value="#3B9B78"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="Padding" Value="14,7"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+
+        <Style Selector="Button.updateAction:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#276E56"/>
+            <Setter Property="BorderBrush" Value="#48B08E"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+        </Style>
+
+        <Style Selector="Button.updateAction:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#1E5744"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="Auto,*" RowSpacing="10" Margin="6">
+
+        <!-- Верхняя карточка: Настройки проверки обновлений и текущая версия -->
+        <Border Grid.Row="0" Classes="section">
+            <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <TextBlock Text="🔄 Обновление программы"
+                                   FontSize="15"
+                                   FontWeight="Bold"
+                                   Foreground="{DynamicResource AppTextPrimary}"
+                                   VerticalAlignment="Center"/>
+                        <Border Background="{DynamicResource AppBtnBackground}"
+                                BorderBrush="{DynamicResource AppBtnBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="5"
+                                Padding="8,2"
+                                VerticalAlignment="Center">
+                            <TextBlock Text="{Binding CurrentVersionDisplay, StringFormat='Текущая версия: {0}'}"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource AppTextSecondary}"/>
+                        </Border>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                        <Button Content="Проверить сейчас"
+                                Command="{Binding CheckNowCommand}"
+                                IsEnabled="{Binding !IsChecking}"
+                                Padding="12,6"
+                                FontSize="12"/>
+                        <Button Content="GitHub Releases ↗"
+                                Command="{Binding OpenReleasesPageCommand}"
+                                ToolTip.Tip="Открыть https://github.com/mytyn45/TtsStreamSupporter/releases в браузере"
+                                Padding="12,6"
+                                FontSize="12"/>
+                    </StackPanel>
+                </Grid>
+
+                <CheckBox IsChecked="{Binding CheckForUpdatesEnabled}"
+                          Content="Проверять наличие новой версии при запуске программы"
+                          FontSize="13"/>
+
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0"
+                               Text="{Binding StatusMessage}"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource AppTextSecondary}"
+                               VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1"
+                               Text="{Binding LastCheckedText}"
+                               FontSize="11"
+                               Foreground="{DynamicResource AppTextMuted}"
+                               VerticalAlignment="Center"/>
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- Нижняя область: Карточка новой версии (или информация об актуальности) -->
+        <Grid Grid.Row="1">
+
+            <!-- Если ДОСТУПНА новая версия -->
+            <Border IsVisible="{Binding IsUpdateAvailable}"
+                    Background="{DynamicResource AppCardBackground}"
+                    BorderBrush="{Binding SeenBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="10"
+                    Padding="16">
+                <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="10">
+
+                    <!-- Шапка релиза и кнопка обновления -->
+                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="Доступна новая версия:"
+                                           FontSize="15"
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource AppTextPrimary}"
+                                           VerticalAlignment="Center"/>
+                                <Border Background="{DynamicResource AppAlertInfoBg}"
+                                        BorderBrush="{DynamicResource AppAlertInfoBorder}"
+                                        BorderThickness="1"
+                                        CornerRadius="5"
+                                        Padding="8,2"
+                                        VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding LatestVersionText}"
+                                               Foreground="{DynamicResource AppAlertInfoFg}"
+                                               FontSize="13"
+                                               FontWeight="Bold"/>
+                                </Border>
+                                <TextBlock Text="{Binding ReleaseTagText, StringFormat='({0})'}"
+                                           FontSize="12"
+                                           Foreground="{DynamicResource AppTextMuted}"
+                                           VerticalAlignment="Center"/>
+                            </StackPanel>
+
+                            <WrapPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding PublishedAtText}"
+                                           FontSize="11"
+                                           Foreground="{DynamicResource AppTextMuted}"
+                                           Margin="0,0,14,0"
+                                           IsVisible="{Binding PublishedAtText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                <TextBlock Text="{Binding AssetSizeText}"
+                                           FontSize="11"
+                                           Foreground="{DynamicResource AppTextMuted}"
+                                           IsVisible="{Binding AssetSizeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                            </WrapPanel>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <Button Classes="updateAction"
+                                    Content="⬇ Скачать и обновиться"
+                                    Command="{Binding DownloadAndInstallCommand}"
+                                    IsVisible="{Binding !IsDownloading}"
+                                    FontSize="13"/>
+                            <Button Content="Отменить загрузку"
+                                    Command="{Binding CancelDownloadCommand}"
+                                    IsVisible="{Binding IsDownloading}"
+                                    Padding="12,7"
+                                    FontSize="12"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Прогресс скачивания -->
+                    <StackPanel Grid.Row="1"
+                                Spacing="4"
+                                IsVisible="{Binding DownloadStatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <TextBlock Text="{Binding DownloadStatusText}"
+                                   FontSize="12"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource AppTextPrimary}"/>
+                        <ProgressBar Minimum="0"
+                                     Maximum="100"
+                                     Value="{Binding DownloadProgressValue}"
+                                     Height="8"
+                                     CornerRadius="4"
+                                     IsVisible="{Binding IsDownloading}"/>
+                    </StackPanel>
+
+                    <TextBlock Grid.Row="2"
+                               Text="📋 Список изменений:"
+                               FontSize="13"
+                               FontWeight="Bold"
+                               Foreground="{DynamicResource AppTextPrimary}"
+                               Margin="0,2,0,0"/>
+
+                    <!-- Текст изменений (Changelog) -->
+                    <Border Grid.Row="3"
+                            Background="{DynamicResource AppItemBackground}"
+                            BorderBrush="{DynamicResource AppItemBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="12">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled">
+                            <SelectableTextBlock Text="{Binding ChangelogText}"
+                                                 FontSize="13"
+                                                 LineHeight="20"
+                                                 Foreground="{DynamicResource AppTextPrimary}"
+                                                 TextWrapping="Wrap"/>
+                        </ScrollViewer>
+                    </Border>
+
+                </Grid>
+            </Border>
+
+            <!-- Если установлена последняя версия (или проверка отключена) -->
+            <Border IsVisible="{Binding !IsUpdateAvailable}"
+                    Classes="section">
+                <Grid RowDefinitions="Auto,Auto,*" RowSpacing="8">
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="✔ У вас установлена актуальная версия или новых обновлений не обнаружено"
+                                   FontSize="14"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource AppTextPrimary}"
+                                   IsVisible="{Binding HasCheckedOnce}"/>
+                        <TextBlock Text="Нажмите «Проверить сейчас» или включите автоматическую проверку, чтобы узнать о новых релизах."
+                                   FontSize="13"
+                                   Foreground="{DynamicResource AppTextSecondary}"
+                                   TextWrapping="Wrap"
+                                   IsVisible="{Binding !HasCheckedOnce}"/>
+                    </StackPanel>
+
+                    <TextBlock Grid.Row="1"
+                               Text="{Binding ReleaseTagText, StringFormat='Последний релиз в репозитории: {0}'}"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource AppTextSecondary}"
+                               IsVisible="{Binding HasCheckedOnce}"/>
+
+                    <Border Grid.Row="2"
+                            Background="{DynamicResource AppItemBackground}"
+                            BorderBrush="{DynamicResource AppItemBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="12"
+                            IsVisible="{Binding HasCheckedOnce}">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled">
+                            <SelectableTextBlock Text="{Binding ChangelogText}"
+                                                 FontSize="13"
+                                                 LineHeight="20"
+                                                 Foreground="{DynamicResource AppTextPrimary}"
+                                                 TextWrapping="Wrap"/>
+                        </ScrollViewer>
+                    </Border>
+                </Grid>
+            </Border>
+
+        </Grid>
+
+    </Grid>
+</UserControl>

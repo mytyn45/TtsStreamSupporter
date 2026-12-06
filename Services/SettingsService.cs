@@ -145,6 +145,13 @@ public class SettingsService
                 else
                     Settings.CharWordReplacements = new Dictionary<string, string>(Settings.CharWordReplacements, StringComparer.OrdinalIgnoreCase);
 
+                if (Settings.CharsToRemove == null)
+                    Settings.CharsToRemove = new HashSet<string>(StringComparer.Ordinal);
+                else
+                    Settings.CharsToRemove = new HashSet<string>(Settings.CharsToRemove, StringComparer.Ordinal);
+
+                Settings.MessageProcessingOrder = ProcessingPipelineDefaults.NormalizeOrder(Settings.MessageProcessingOrder);
+
                 if (Settings.IndividualVoices == null)
                     Settings.IndividualVoices = new();
 

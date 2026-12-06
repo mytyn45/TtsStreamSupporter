@@ -9,8 +9,9 @@
         d:DesignHeight="700"
         x:Class="TtsStreamSupporter.MainWindow"
         x:DataType="vm:MainWindowViewModel"
+        Icon="/Assets/toltoon45_icon.ico"
         Title="TtsStreamSupporter"
-        Width="900"
+        Width="960"
         Height="720"
         MinWidth="850"
         MinHeight="550">
@@ -26,11 +27,11 @@
             <TabControl.Styles>
                 <Style Selector="TabItem">
                     <Setter Property="Foreground" Value="{DynamicResource AppBtnForeground}"/>
-                    <Setter Property="FontSize" Value="14"/>
+                    <Setter Property="FontSize" Value="12.5"/>
                     <Setter Property="FontWeight" Value="SemiBold"/>
                     <Setter Property="VerticalAlignment" Value="Center"/>
-                    <Setter Property="Margin" Value="0,0,4,0"/>
-                    <Setter Property="Padding" Value="14,7"/>
+                    <Setter Property="Margin" Value="0,0,2,0"/>
+                    <Setter Property="Padding" Value="9,6"/>
                     <Setter Property="CornerRadius" Value="6,6,0,0"/>
                     <Setter Property="BorderThickness" Value="1,1,1,0"/>
                     <Setter Property="BorderBrush" Value="{DynamicResource AppBtnBorderBrush}"/>
@@ -47,6 +48,24 @@
                     <Setter Property="BorderBrush" Value="{DynamicResource AppTabSelectedBorderBrush}"/>
                     <Setter Property="Foreground" Value="{DynamicResource AppTabSelectedForeground}"/>
                 </Style>
+                <Style Selector="TabItem.hasUpdate">
+                    <Setter Property="Background" Value="{Binding UpdateTab.ShimmerBackgroundBrush}"/>
+                    <Setter Property="BorderBrush" Value="{Binding UpdateTab.ShimmerBorderBrush}"/>
+                    <Setter Property="Foreground" Value="{Binding UpdateTab.ShimmerForegroundBrush}"/>
+                    <Setter Property="BorderThickness" Value="0"/>
+                    <Setter Property="Padding" Value="0"/>
+                    <Setter Property="ClipToBounds" Value="False"/>
+                </Style>
+                <Style Selector="TabItem.hasUpdate:pointerover">
+                    <Setter Property="Background" Value="{Binding UpdateTab.ShimmerBackgroundBrush}"/>
+                    <Setter Property="BorderBrush" Value="{Binding UpdateTab.ShimmerBorderBrush}"/>
+                    <Setter Property="Foreground" Value="{Binding UpdateTab.ShimmerForegroundBrush}"/>
+                </Style>
+                <Style Selector="TabItem.hasUpdate:selected">
+                    <Setter Property="Background" Value="{Binding UpdateTab.ShimmerBackgroundBrush}"/>
+                    <Setter Property="BorderBrush" Value="{Binding UpdateTab.ShimmerBorderBrush}"/>
+                    <Setter Property="Foreground" Value="{Binding UpdateTab.ShimmerForegroundBrush}"/>
+                </Style>
             </TabControl.Styles>
             <TabItem Header="Connection">
                 <ScrollViewer>
@@ -55,6 +74,9 @@
             </TabItem>
             <TabItem Header="TTS">
                 <views:TtsTab DataContext="{Binding TtsTab}"/>
+            </TabItem>
+            <TabItem Header="Порядок обработки">
+                <views:ProcessingOrderTab DataContext="{Binding ProcessingOrderTab}"/>
             </TabItem>
             <TabItem Header="Логи">
                 <views:LogsTab DataContext="{Binding LogsTab}"/>
@@ -70,6 +92,31 @@
                     <views:NttsTab DataContext="{Binding NttsTab}"/>
                 </ScrollViewer>
             </TabItem>
+            <TabItem Classes.hasUpdate="{Binding UpdateTab.IsUpdateAvailable}">
+                <TabItem.Header>
+                    <Panel>
+                        <!-- Обычный заголовок (обновлений нет) -->
+                        <TextBlock Text="Обновления"
+                                   IsVisible="{Binding !UpdateTab.IsUpdateAvailable}"
+                                   VerticalAlignment="Center"/>
+
+                        <!-- Мягкая переливающаяся подсветка всё время, пока есть обновление -->
+                        <Border IsVisible="{Binding UpdateTab.IsUpdateAvailable}"
+                                Background="{Binding UpdateTab.ShimmerBackgroundBrush}"
+                                BorderBrush="{Binding UpdateTab.ShimmerBorderBrush}"
+                                BorderThickness="1,1,1,0"
+                                CornerRadius="6,6,0,0"
+                                Padding="9,6"
+                                BoxShadow="{Binding UpdateTab.ShimmerBoxShadow}">
+                            <TextBlock Text="Обновления"
+                                       Foreground="{Binding UpdateTab.ShimmerForegroundBrush}"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center"/>
+                        </Border>
+                    </Panel>
+                </TabItem.Header>
+                <views:UpdateTab DataContext="{Binding UpdateTab}"/>
+            </TabItem>
         </TabControl>
 
         <!-- Кнопка переключения темы (в правом верхнем углу панели вкладок) -->
@@ -78,9 +125,9 @@
                 Command="{Binding ToggleThemeCommand}"
                 HorizontalAlignment="Right"
                 VerticalAlignment="Top"
-                Margin="0,3,2,0"
-                Padding="10,5"
-                FontSize="12"
+                Margin="0,2,2,0"
+                Padding="8,5"
+                FontSize="11.5"
                 ToolTip.Tip="Переключить светлую / тёмную тему оформления"/>
 
         <!-- Нижняя часть -->
@@ -201,7 +248,7 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <TextBlock Text="v1.1"
+                <TextBlock Text="{Binding CurrentVersionDisplay}"
                            FontSize="11"
                            FontWeight="SemiBold"
                            Foreground="{DynamicResource AppTextMuted}"

@@ -63,7 +63,7 @@
             <Border MinWidth="175" Background="{DynamicResource AppCardBackground}" BorderBrush="{DynamicResource AppCardBorderBrush}" BorderThickness="1" CornerRadius="6" Margin="5" Padding="5">
                 <StackPanel Spacing="8" Margin="5">
                     <CheckBox Content="BlueStar (api)" IsChecked="{Binding CheckboxConnectToBluestar}"/>
-                    <TextBox ToolTip.Tip="API токен для BlueStar" Text="{Binding BluestarApi, FallbackValue=xxx-xxx-xxx}"/>
+                    <TextBox ToolTip.Tip="API токен для BlueStar" Text="{Binding BluestarApi, FallbackValue=xxx-xxx-xxx}" MaxWidth="50" />
                     <Border Background="{Binding BluestarStatus.BackgroundBrush}"
                             CornerRadius="4"
                             Padding="8,3"
@@ -95,7 +95,7 @@
                     <Border Background="#9146FF" CornerRadius="3" Padding="6,2" VerticalAlignment="Center">
                         <TextBlock Text="Twitch" Foreground="White" FontWeight="Bold" FontSize="11"/>
                     </Border>
-                    <TextBlock Text="Озвучка сообщений за баллы канала (без API-ключа)"
+                    <TextBlock Text="Озвучка сообщений за баллы канала"
                                FontWeight="Bold"
                                FontSize="13"
                                VerticalAlignment="Center"/>

@@ -131,6 +131,7 @@ public partial class ConnectionsTabViewModel : ViewModelBase, IDisposable
 
         _twitchConnection.CustomRewardReceived += OnTwitchCustomRewardReceived;
         _twitchConnection.HighlightedMessageReceived += OnTwitchHighlightedMessageReceived;
+        _twitchConnection.MessageReceived += OnTwitchMessageDuringCapture;
 
         _goodgameNick = _settings.Settings.GoodgameNick;
         _checkboxConnectToGoodgame = _settings.Settings.CheckboxConnectToGoodgame;
@@ -305,6 +306,30 @@ public partial class ConnectionsTabViewModel : ViewModelBase, IDisposable
 
             IsTwitchRewardCaptureWarning = true;
             TwitchRewardCaptureStatus = "Получено стандартное «Выделенное сообщение» (для него ID не нужен). Активируйте именно кастомную награду с вводом текста...";
+        }
+
+        if (Dispatcher.UIThread.CheckAccess())
+            UpdateUi();
+        else
+            Dispatcher.UIThread.Post(UpdateUi);
+    }
+
+    private void OnTwitchMessageDuringCapture(ChatMessageReceived msg)
+    {
+        if (!IsCapturingTwitchReward ||
+            !string.IsNullOrWhiteSpace(msg.CustomRewardId) ||
+            msg.IsHighlightedMessage)
+        {
+            return;
+        }
+
+        void UpdateUi()
+        {
+            if (!IsCapturingTwitchReward)
+                return;
+
+            IsTwitchRewardCaptureWarning = true;
+            TwitchRewardCaptureStatus = $"Чат подключён: получено обычное сообщение от {msg.Username} без награды. Активируйте именно кастомную награду с включённым вводом текста...";
         }
 
         if (Dispatcher.UIThread.CheckAccess())
@@ -668,6 +693,7 @@ public partial class ConnectionsTabViewModel : ViewModelBase, IDisposable
     {
         _twitchConnection.CustomRewardReceived -= OnTwitchCustomRewardReceived;
         _twitchConnection.HighlightedMessageReceived -= OnTwitchHighlightedMessageReceived;
+        _twitchConnection.MessageReceived -= OnTwitchMessageDuringCapture;
         StopAutoReconnectTimer();
         _reconnectLock.Dispose();
     }
