@@ -38,6 +38,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<AvailableVoicesTabViewModel>();
         services.AddSingleton<NttsTabViewModel>();
         services.AddSingleton<UpdateTabViewModel>();
+        services.AddSingleton<WhereToGetVoicesTabViewModel>();
         services.AddSingleton<MainWindowViewModel>();
 
         return services.BuildServiceProvider();

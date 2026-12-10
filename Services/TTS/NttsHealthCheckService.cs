@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Avalonia.Media;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Serilog;
 
 namespace TtsStreamSupporter.Services;
@@ -88,6 +89,9 @@ public partial class NttsHealthCheckService : ObservableObject, IDisposable
 
     [ObservableProperty]
     private int _secondsUntilNextEmergencyPing = 10;
+
+    [ObservableProperty]
+    private bool _isCheckingNow;
 
     /// <summary>
     /// Запрос на изменение состояния чекбокса NTTS (вызывается из сервиса на UI-потоке)
@@ -185,6 +189,59 @@ public partial class NttsHealthCheckService : ObservableObject, IDisposable
         catch (Exception ex)
         {
             Log.Error(ex, "Ошибка в фоновом периодическом пинге NTTS");
+        }
+    }
+
+    /// <summary>
+    /// Выполняет немедленную проверку доступности серверов NTTS по клику пользователя
+    /// </summary>
+    [RelayCommand]
+    private async Task CheckNowAsync()
+    {
+        if (IsCheckingNow)
+            return;
+
+        IsCheckingNow = true;
+        try
+        {
+            if (!IsEmergencyActive)
+            {
+                StatusIcon = "🔄";
+                StatusText = "NTTS: проверка связи...";
+                ApplyVisualBrushes(VisualStateKind.Gray);
+            }
+
+            var (primaryOk, fallbackOk) = await CheckBothServersAsync(CancellationToken.None);
+
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (IsEmergencyActive)
+                {
+                    if (primaryOk || fallbackOk)
+                    {
+                        if (!primaryOk && fallbackOk)
+                            RequestSetFallbackServer?.Invoke(true);
+                        else if (primaryOk)
+                            RequestSetFallbackServer?.Invoke(false);
+
+                        RequestSetNttsEnabled?.Invoke(true);
+                        CancelTemporaryDisable();
+                    }
+                    UpdateStatusDisplay(primaryOk, fallbackOk);
+                }
+                else
+                {
+                    UpdateStatusDisplay(primaryOk, fallbackOk);
+                }
+            });
+        }
+        catch (Exception ex)
+        {
+            Log.Debug(ex, "Не удалось выполнить ручную проверку серверов NTTS");
+        }
+        finally
+        {
+            IsCheckingNow = false;
         }
     }
 

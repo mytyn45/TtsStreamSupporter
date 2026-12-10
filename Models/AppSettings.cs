@@ -26,6 +26,8 @@ public class AppSettings
     public string? SelectedSingleVoice { get; set; }
     public int StandardVoiceVolume { get; set; } = 100;
     public int StandardVoiceSpeed { get; set; } = 0;
+    public bool UseSapiEngine { get; set; } = true;
+    public bool UsePiperEngine { get; set; } = true;
 
     public bool IndividualVoicesEnabled { get; set; }
     public List<IndividualVoiceSettings> IndividualVoices { get; set; } = new();

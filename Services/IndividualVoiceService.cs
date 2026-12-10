@@ -324,6 +324,39 @@ public class IndividualVoiceService
     // ПОЛУЧЕНИЕ ГОЛОСА (обычные)
     // ============================================ public async Task<string?> GetNttsVoiceForUserAsync(
 
+    private bool IsLocalEngineAllowed(IndividualVoiceSettings voice)
+    {
+        bool useSapi = _settings?.Settings.UseSapiEngine ?? true;
+        bool usePiper = _settings?.Settings.UsePiperEngine ?? true;
+
+        return voice.Engine switch
+        {
+            "Piper" => usePiper,
+            _ => useSapi
+        };
+    }
+
+    public string? GetSingleVoiceRespectingEngine(string? preferredVoiceName)
+    {
+        bool useSapi = _settings?.Settings.UseSapiEngine ?? true;
+        bool usePiper = _settings?.Settings.UsePiperEngine ?? true;
+
+        if (!useSapi && !usePiper)
+            return null;
+
+        if (!string.IsNullOrWhiteSpace(preferredVoiceName))
+        {
+            var preferred = Voices.FirstOrDefault(
+                v => string.Equals(v.Name, preferredVoiceName, StringComparison.OrdinalIgnoreCase));
+
+            if (preferred == null || IsLocalEngineAllowed(preferred))
+                return preferredVoiceName;
+        }
+
+        return Voices.FirstOrDefault(v => v.IsEnabled && IsLocalEngineAllowed(v))?.Name
+            ?? Voices.FirstOrDefault(IsLocalEngineAllowed)?.Name;
+    }
+
     public IndividualVoiceSettings? GetVoiceForUser(string username, string platform)
     {
         string userKey = CreateUserKey(username, platform);
@@ -331,7 +364,7 @@ public class IndividualVoiceService
         if (_assignments.TryGetValue(userKey, out string? voiceName))
         {
             var existingVoice = Voices.FirstOrDefault(x => x.Name == voiceName);
-            if (existingVoice != null && existingVoice.IsEnabled)
+            if (existingVoice != null && existingVoice.IsEnabled && IsLocalEngineAllowed(existingVoice))
                 return existingVoice;
 
             _assignments.Remove(userKey);
@@ -343,7 +376,7 @@ public class IndividualVoiceService
             SaveAssignments();
         }
 
-        var enabledVoices = Voices.Where(x => x.IsEnabled).ToList();
+        var enabledVoices = Voices.Where(x => x.IsEnabled && IsLocalEngineAllowed(x)).ToList();
         if (enabledVoices.Count == 0)
             return null;
 
@@ -361,6 +394,75 @@ public class IndividualVoiceService
         SaveAssignments();
 
         return selectedVoice;
+    }
+
+    /// <summary>
+    /// Выбирает голос пользователя с учётом всех включённых движков (SAPI, Piper, NTTS).
+    /// </summary>
+    public async Task<(string? NttsSpeaker, IndividualVoiceSettings? LocalVoice)> ResolveVoiceAcrossEnginesAsync(
+        string username,
+        string platform,
+        string message)
+    {
+        bool useNtts = _settings?.Settings.CheckBoxNttsVoicesIsEnabled ?? false;
+        bool useSapi = _settings?.Settings.UseSapiEngine ?? true;
+        bool usePiper = _settings?.Settings.UsePiperEngine ?? true;
+        bool useLocal = useSapi || usePiper;
+
+        if (!useNtts && !useLocal)
+            return (null, null);
+
+        if (useNtts && !useLocal)
+        {
+            string? speaker = await GetNttsVoiceForUserAsync(username, platform, message);
+            return (speaker, null);
+        }
+
+        if (!useNtts && useLocal)
+        {
+            var local = GetVoiceForUser(username, platform);
+            return (null, local);
+        }
+
+        // Смешанный режим: включён и NTTS, и хотя бы один локальный движок (SAPI/Piper)
+        string userKey = CreateUserKey(username, platform);
+
+        // 1. Проверяем, есть ли уже сохранённая локальная привязка с разрешённым движком
+        if (_assignments.TryGetValue(userKey, out string? localName))
+        {
+            var existingLocal = Voices.FirstOrDefault(
+                x => x.Name == localName && x.IsEnabled && IsLocalEngineAllowed(x));
+            if (existingLocal != null)
+                return (null, existingLocal);
+        }
+
+        // 2. Проверяем, есть ли уже сохранённая NTTS-привязка
+        if (_nttsAssignments.TryGetValue(userKey, out string? nttsName) &&
+            _nttsVoiceNames.Contains(nttsName) &&
+            IsNttsVoiceEnabled(nttsName))
+        {
+            return (nttsName, null);
+        }
+
+        // 3. Случайный выбор из объединённого пула всех включённых движков
+        var enabledLocals = Voices.Where(x => x.IsEnabled && IsLocalEngineAllowed(x)).ToList();
+        var enabledNtts = GetEnabledNttsVoiceNames();
+
+        int totalCount = enabledLocals.Count + enabledNtts.Count;
+        if (totalCount == 0)
+            return (null, null);
+
+        int pick = _random.Next(totalCount);
+        if (pick < enabledLocals.Count)
+        {
+            var chosenLocal = enabledLocals[pick];
+            SetVoiceForUser(username, platform, chosenLocal.Name);
+            return (null, chosenLocal);
+        }
+
+        string chosenNtts = enabledNtts[pick - enabledLocals.Count];
+        SetNttsVoiceForUser(username, platform, chosenNtts);
+        return (chosenNtts, null);
     }
 
     // ============================================
@@ -412,10 +514,7 @@ public class IndividualVoiceService
             trimmedMessage.StartsWith(commandPrefix, StringComparison.OrdinalIgnoreCase) &&
             (trimmedMessage.Length == commandPrefix.Length || char.IsWhiteSpace(trimmedMessage[commandPrefix.Length])))
         {
-            string query = trimmedMessage[commandPrefix.Length..].Trim().Split(
-                (char[]?)null,
-                StringSplitOptions.RemoveEmptyEntries)
-                .FirstOrDefault() ?? "";
+            string query = NormalizeCommandQuery(trimmedMessage[commandPrefix.Length..]);
 
             if (!string.IsNullOrWhiteSpace(query))
             {
@@ -520,6 +619,63 @@ public class IndividualVoiceService
     // ============================================
     // ИЗМЕНЕНИЕ ГОЛОСА (обычные)
     // ============================================
+
+    public bool IsNttsAssignment(IndividualVoiceAssignment assignment) =>
+        NttsAssignments.Contains(assignment);
+
+    public void AssignVoiceAnyEngine(IndividualVoiceAssignment assignment, IndividualVoiceSettings chosenVoice)
+    {
+        if (assignment == null || chosenVoice == null || string.IsNullOrWhiteSpace(chosenVoice.Name))
+            return;
+
+        string userKey = CreateUserKey(assignment.Username, assignment.Platform);
+        bool targetIsNtts = string.Equals(chosenVoice.Engine, "NTTS", StringComparison.OrdinalIgnoreCase);
+
+        if (targetIsNtts)
+        {
+            // Удаляем старую локальную привязку, если пользователь переходит с SAPI/Piper на NTTS
+            if (Assignments.Contains(assignment))
+            {
+                Assignments.Remove(assignment);
+                _assignments.Remove(userKey);
+                SaveAssignments();
+            }
+            else
+            {
+                var oldLocal = FindAssignment(Assignments, assignment.Username, assignment.Platform);
+                if (oldLocal != null)
+                {
+                    Assignments.Remove(oldLocal);
+                    _assignments.Remove(userKey);
+                    SaveAssignments();
+                }
+            }
+
+            SetNttsVoiceForUser(assignment.Username, assignment.Platform, chosenVoice.Name);
+        }
+        else
+        {
+            // Удаляем старую NTTS-привязку, если пользователь переходит с NTTS на SAPI/Piper
+            if (NttsAssignments.Contains(assignment))
+            {
+                NttsAssignments.Remove(assignment);
+                _nttsAssignments.Remove(userKey);
+                SaveNttsAssignments();
+            }
+            else
+            {
+                var oldNtts = FindAssignment(NttsAssignments, assignment.Username, assignment.Platform);
+                if (oldNtts != null)
+                {
+                    NttsAssignments.Remove(oldNtts);
+                    _nttsAssignments.Remove(userKey);
+                    SaveNttsAssignments();
+                }
+            }
+
+            SetVoiceForUser(assignment.Username, assignment.Platform, chosenVoice.Name);
+        }
+    }
 
     public void ChangeAssignmentVoice(IndividualVoiceAssignment assignment, string voiceName)
     {
@@ -686,7 +842,9 @@ public class IndividualVoiceService
         if (string.IsNullOrWhiteSpace(query))
             return false;
 
-        string trimmedQuery = query.Trim();
+        string trimmedQuery = NormalizeCommandQuery(query);
+        if (string.IsNullOrWhiteSpace(trimmedQuery))
+            return false;
 
         // 1. Если включён NTTS, сначала ищем среди включённых NTTS-спикеров
         if (isNttsEnabled)
@@ -710,11 +868,11 @@ public class IndividualVoiceService
             }
         }
 
-        // 2. Ищем среди включённых локальных голосов (SAPI / Piper)
+        // 2. Ищем среди включённых локальных голосов (SAPI / Piper) разрешённых движков
         var localVoice = Voices.FirstOrDefault(
-                v => v.IsEnabled && string.Equals(v.Name, trimmedQuery, StringComparison.OrdinalIgnoreCase))
+                v => v.IsEnabled && IsLocalEngineAllowed(v) && string.Equals(NormalizeCommandQuery(v.Name), trimmedQuery, StringComparison.OrdinalIgnoreCase))
             ?? Voices.FirstOrDefault(
-                v => v.IsEnabled && v.Name.Contains(trimmedQuery, StringComparison.OrdinalIgnoreCase));
+                v => v.IsEnabled && IsLocalEngineAllowed(v) && NormalizeCommandQuery(v.Name).Contains(trimmedQuery, StringComparison.OrdinalIgnoreCase));
 
         if (localVoice != null)
         {
@@ -746,6 +904,16 @@ public class IndividualVoiceService
             trimmedQuery,
             username);
         return false;
+    }
+
+    private static string NormalizeCommandQuery(string input)
+    {
+        if (string.IsNullOrWhiteSpace(input))
+            return string.Empty;
+
+        return string.Join(
+            ' ',
+            input.Trim().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
     }
 
     private static bool Matches(IndividualVoiceAssignment item, string username, string platform) =>

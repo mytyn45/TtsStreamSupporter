@@ -129,24 +129,48 @@ public class TtsMessageProcessing
         }
 
         // ==============================
-        // ВЫДАЧА ГОЛОСА
+        // ВЫДАЧА ГОЛОСА С УЧЁТОМ ВЫБРАННЫХ ДВИЖКОВ
         // ==============================
+
+        bool useNtts = _settings.Settings.CheckBoxNttsVoicesIsEnabled;
+        bool useSapi = _settings.Settings.UseSapiEngine;
+        bool usePiper = _settings.Settings.UsePiperEngine;
+
+        if (!useNtts && !useSapi && !usePiper)
+        {
+            return TtsProcessResult.Filtered();
+        }
 
         string? nttsSpeaker = null;
         IndividualVoiceSettings? individualVoice = null;
+        string? singleVoiceName = null;
 
-        if (_settings.Settings.CheckBoxNttsVoicesIsEnabled)
+        if (_settings.Settings.IndividualVoicesEnabled)
+        {
+            (nttsSpeaker, individualVoice) = await _individualVoiceService.ResolveVoiceAcrossEnginesAsync(
+                username,
+                platform,
+                message);
+        }
+        else if (useNtts && !useSapi && !usePiper)
         {
             nttsSpeaker = await _individualVoiceService.GetNttsVoiceForUserAsync(
                 username,
                 platform,
                 message);
         }
-        else if (_settings.Settings.IndividualVoicesEnabled)
+        else
         {
-            individualVoice = _individualVoiceService.GetVoiceForUser(
-                username,
-                platform);
+            singleVoiceName = _individualVoiceService.GetSingleVoiceRespectingEngine(
+                _settings.Settings.SelectedSingleVoice);
+
+            if (singleVoiceName == null && useNtts)
+            {
+                nttsSpeaker = await _individualVoiceService.GetNttsVoiceForUserAsync(
+                    username,
+                    platform,
+                    message);
+            }
         }
 
         // Если это была служебная команда, смена голоса уже отработала выше.
@@ -164,7 +188,7 @@ public class TtsMessageProcessing
             ? $"NTTS: {nttsSpeaker}"
             : individualVoice != null
                 ? individualVoice.Name
-                : (_settings.Settings.SelectedSingleVoice ?? "Стандартный");
+                : (singleVoiceName ?? _settings.Settings.SelectedSingleVoice ?? "Стандартный");
 
         string processedMessage = ExecuteOrderedPipeline(
             rawMessage: message,
@@ -209,7 +233,7 @@ public class TtsMessageProcessing
         return TtsProcessResult.Success(new ProcessedTtsMessage
         {
             Text = processedMessage,
-            VoiceName = _settings.Settings.SelectedSingleVoice,
+            VoiceName = singleVoiceName ?? _settings.Settings.SelectedSingleVoice,
             VoiceVolume = _settings.Settings.StandardVoiceVolume,
             VoiceSpeed = _settings.Settings.StandardVoiceSpeed,
             Platform = platform

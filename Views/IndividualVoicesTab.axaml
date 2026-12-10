@@ -260,20 +260,39 @@
                                                VerticalAlignment="Center"
                                                Margin="10,0"/>
 
-                                    <ComboBox Grid.Column="2"
-                                              CornerRadius="8"
-                                              ItemsSource="{Binding $parent[ListBox].DataContext.EnabledVoices}"
-                                              SelectedItem="{Binding SelectedVoice, Mode=TwoWay}"
-                                              HorizontalAlignment="Stretch"
-                                              MinWidth="180">
-
-                                        <ComboBox.ItemTemplate>
-                                            <DataTemplate x:DataType="models:IndividualVoiceSettings">
-                                                <TextBlock Text="{Binding Name}"/>
-                                            </DataTemplate>
-                                        </ComboBox.ItemTemplate>
-
-                                    </ComboBox>
+                                    <Button Grid.Column="2"
+                                            Command="{Binding $parent[ListBox].DataContext.OpenVoicePickerCommand}"
+                                            CommandParameter="{Binding}"
+                                            HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Stretch"
+                                            CornerRadius="6"
+                                            Padding="8,5"
+                                            MinWidth="180"
+                                            ToolTip.Tip="Нажмите, чтобы выбрать голос (SAPI, Piper, NTTS)">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                                            <Border Grid.Column="0"
+                                                    Background="{Binding SelectedVoice.EngineBadgeBackground}"
+                                                    CornerRadius="3"
+                                                    Padding="5,1"
+                                                    VerticalAlignment="Center"
+                                                    IsVisible="{Binding SelectedVoice, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                                <TextBlock Text="{Binding SelectedVoice.Engine}"
+                                                           Foreground="White"
+                                                           FontSize="10"
+                                                           FontWeight="Bold"/>
+                                            </Border>
+                                            <TextBlock Grid.Column="1"
+                                                       Text="{Binding VoiceName}"
+                                                       FontSize="12.5"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="2"
+                                                       Text="▾"
+                                                       FontSize="11"
+                                                       Opacity="0.7"
+                                                       VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </Button>
 
                                 </Grid>
 

@@ -1,0 +1,165 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TtsStreamSupporter.ViewModels"
+             x:Class="TtsStreamSupporter.Views.WhereToGetVoicesTab"
+             x:DataType="vm:WhereToGetVoicesTabViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="Border.section">
+            <Setter Property="Background" Value="{DynamicResource AppCardBackground}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AppCardBorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="14"/>
+            <Setter Property="BoxShadow" Value="0 2 8 0 #12000000"/>
+        </Style>
+
+        <Style Selector="Button.hyperlink">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="#2196F3"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style Selector="Button.hyperlink:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="TextBlock.Foreground" Value="#64B5F6"/>
+            <Setter Property="TextBlock.TextDecorations" Value="Underline"/>
+        </Style>
+        <Style Selector="Button.hyperlink:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="TextBlock.Foreground" Value="#1976D2"/>
+        </Style>
+    </UserControl.Styles>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="12" Margin="8" MaxWidth="780" HorizontalAlignment="Left">
+
+            <TextBlock Text="🎙️ Где взять голоса для озвучки?"
+                       FontSize="16"
+                       FontWeight="Bold"
+                       Foreground="{DynamicResource AppTextPrimary}"/>
+
+            <!-- Карточка 1: NTTS -->
+            <Border Classes="section">
+                <StackPanel Spacing="8">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Border Background="#7B1FA2" CornerRadius="4" Padding="7,2" VerticalAlignment="Center">
+                            <TextBlock Text="NTTS" Foreground="White" FontSize="11" FontWeight="Bold"/>
+                        </Border>
+                        <TextBlock Text="Облачные нейросетевые голоса NTTS"
+                                   FontSize="14"
+                                   FontWeight="Bold"
+                                   Foreground="{DynamicResource AppTextPrimary}"
+                                   VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="Поддерживаются NTTS-голоса — они платные, берутся по подписке на сайте "
+                                   FontSize="13"
+                                   Foreground="{DynamicResource AppTextPrimary}"
+                                   VerticalAlignment="Center"
+                                   TextWrapping="Wrap"/>
+                        <Button Classes="hyperlink"
+                                Content="https://nttsfuckrkn.fdev.team/"
+                                ToolTip.Tip="Открыть https://nttsfuckrkn.fdev.team/ в браузере"
+                                Command="{Binding OpenUrlCommand}"
+                                CommandParameter="https://nttsfuckrkn.fdev.team/"
+                                FontSize="13"
+                                VerticalAlignment="Center"/>
+                        <TextBlock Text=" (резервное зеркало: "
+                                   FontSize="13"
+                                   Foreground="{DynamicResource AppTextSecondary}"
+                                   VerticalAlignment="Center"/>
+                        <Button Classes="hyperlink"
+                                Content="https://ntts.fdev.team/"
+                                ToolTip.Tip="Открыть https://ntts.fdev.team/ в браузере"
+                                Command="{Binding OpenUrlCommand}"
+                                CommandParameter="https://ntts.fdev.team/"
+                                FontSize="13"
+                                VerticalAlignment="Center"/>
+                        <TextBlock Text=")."
+                                   FontSize="13"
+                                   Foreground="{DynamicResource AppTextSecondary}"
+                                   VerticalAlignment="Center"/>
+                    </WrapPanel>
+
+                    <TextBlock Text="После оформления подписки скопируйте API-ключ и вставьте его на вкладке «Ntts»."
+                               FontSize="12"
+                               Foreground="{DynamicResource AppTextSecondary}"
+                               TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Карточка 2: SAPI -->
+            <Border Classes="section">
+                <StackPanel Spacing="8">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Border Background="#1976D2" CornerRadius="4" Padding="7,2" VerticalAlignment="Center">
+                            <TextBlock Text="SAPI" Foreground="White" FontSize="11" FontWeight="Bold"/>
+                        </Border>
+                        <TextBlock Text="Системные SAPI-голоса Windows"
+                                   FontSize="14"
+                                   FontWeight="Bold"
+                                   Foreground="{DynamicResource AppTextPrimary}"
+                                   VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="Поддерживаются любые SAPI-голоса (например, CatVoice — "
+                                   FontSize="13"
+                                   Foreground="{DynamicResource AppTextPrimary}"
+                                   VerticalAlignment="Center"
+                                   TextWrapping="Wrap"/>
+                        <Button Classes="hyperlink"
+                                Content="https://github.com/daniilcathey/catvoice"
+                                ToolTip.Tip="Открыть https://github.com/daniilcathey/catvoice в браузере"
+                                Command="{Binding OpenUrlCommand}"
+                                CommandParameter="https://github.com/daniilcathey/catvoice"
+                                FontSize="13"
+                                VerticalAlignment="Center"/>
+                        <TextBlock Text="). Нужно скачать .exe установщик и установить голоса в систему."
+                                   FontSize="13"
+                                   Foreground="{DynamicResource AppTextPrimary}"
+                                   VerticalAlignment="Center"
+                                   TextWrapping="Wrap"/>
+                    </WrapPanel>
+
+                    <TextBlock Text="После установки новых SAPI-голосов перезапустите программу, чтобы они появились в списке."
+                               FontSize="12"
+                               Foreground="{DynamicResource AppTextSecondary}"
+                               TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Карточка 3: Piper -->
+            <Border Classes="section">
+                <StackPanel Spacing="8">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Border Background="#388E3C" CornerRadius="4" Padding="7,2" VerticalAlignment="Center">
+                            <TextBlock Text="Piper" Foreground="White" FontSize="11" FontWeight="Bold"/>
+                        </Border>
+                        <TextBlock Text="Локальные голоса Piper"
+                                   FontSize="14"
+                                   FontWeight="Bold"
+                                   Foreground="{DynamicResource AppTextPrimary}"
+                                   VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <TextBlock Text="Голоса Piper можно скачать и установить прямиком в программе — бесплатно и без подписки (работают офлайн)."
+                               FontSize="13"
+                               Foreground="{DynamicResource AppTextPrimary}"
+                               TextWrapping="Wrap"/>
+
+                    <TextBlock Text="Для установки перейдите на вкладку «TTS» → раздел «Piper голоса», выберите нужный голос из списка и нажмите кнопку «Скачать»."
+                               FontSize="12"
+                               Foreground="{DynamicResource AppTextSecondary}"
+                               TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

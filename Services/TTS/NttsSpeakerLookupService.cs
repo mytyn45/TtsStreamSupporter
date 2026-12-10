@@ -35,7 +35,7 @@ public class NttsSpeakerLookupService
     };
 
     // Кэш, чтобы не дёргать API на каждое сообщение в чате
-    private List<string>? _cachedSpeakerIds;
+    private List<(string SpeakerId, string DisplayName)>? _cachedSpeakers;
     private DateTime _cacheTimestampUtc;
     private readonly TimeSpan _cacheLifetime = TimeSpan.FromMinutes(10);
     private readonly SemaphoreSlim _cacheLock = new(1, 1);
@@ -46,7 +46,7 @@ public class NttsSpeakerLookupService
     }
 
     /// <summary>
-    /// Ищет speaker id на сервере NTTS (регистронезависимо).
+    /// Ищет speaker id на сервере NTTS (регистронезависимо, поддерживает многословные названия).
     /// Возвращает точный id из каталога (например "obama"), либо null, если не найден.
     /// </summary>
     public async Task<string?> FindSpeakerIdAsync(string query)
@@ -54,21 +54,37 @@ public class NttsSpeakerLookupService
         if (string.IsNullOrWhiteSpace(query))
             return null;
 
-        var speakers = await GetSpeakerIdsAsync();
+        string normalizedQuery = string.Join(
+            ' ',
+            query.Trim().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
-        return speakers.FirstOrDefault(
-            s => string.Equals(s, query, StringComparison.OrdinalIgnoreCase));
+        var speakers = await GetSpeakersAsync();
+
+        // 1. Точное совпадение по speaker id
+        var exactId = speakers.FirstOrDefault(
+            s => string.Equals(s.SpeakerId, normalizedQuery, StringComparison.OrdinalIgnoreCase));
+        if (!string.IsNullOrEmpty(exactId.SpeakerId))
+            return exactId.SpeakerId;
+
+        // 2. Точное совпадение по отображаемому имени (может состоять из нескольких слов)
+        var exactName = speakers.FirstOrDefault(
+            s => !string.IsNullOrWhiteSpace(s.DisplayName) &&
+                 string.Equals(s.DisplayName, normalizedQuery, StringComparison.OrdinalIgnoreCase));
+        if (!string.IsNullOrEmpty(exactName.SpeakerId))
+            return exactName.SpeakerId;
+
+        return null;
     }
 
-    private async Task<List<string>> GetSpeakerIdsAsync()
+    private async Task<List<(string SpeakerId, string DisplayName)>> GetSpeakersAsync()
     {
         await _cacheLock.WaitAsync();
         try
         {
-            if (_cachedSpeakerIds != null &&
+            if (_cachedSpeakers != null &&
                 DateTime.UtcNow - _cacheTimestampUtc < _cacheLifetime)
             {
-                return _cachedSpeakerIds;
+                return _cachedSpeakers;
             }
 
             string json;
@@ -90,7 +106,7 @@ public class NttsSpeakerLookupService
                 json,
                 new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
 
-            var ids = new List<string>();
+            var entries = new List<(string SpeakerId, string DisplayName)>();
 
             if (data != null)
             {
@@ -98,14 +114,16 @@ public class NttsSpeakerLookupService
                 {
                     var speakerId = entry.Speakers.FirstOrDefault();
                     if (!string.IsNullOrWhiteSpace(speakerId))
-                        ids.Add(speakerId);
+                    {
+                        entries.Add((speakerId, entry.Name?.Trim() ?? string.Empty));
+                    }
                 }
             }
 
-            _cachedSpeakerIds = ids;
+            _cachedSpeakers = entries;
             _cacheTimestampUtc = DateTime.UtcNow;
 
-            return ids;
+            return entries;
         }
         finally
         {
@@ -179,6 +197,6 @@ public class NttsSpeakerLookupService
     /// </summary>
     public void InvalidateCache()
     {
-        _cachedSpeakerIds = null;
+        _cachedSpeakers = null;
     }
 }

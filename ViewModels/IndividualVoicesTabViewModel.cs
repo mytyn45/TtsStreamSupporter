@@ -4,11 +4,15 @@ using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Linq;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using TtsStreamSupporter.Models;
 using TtsStreamSupporter.Services;
+using TtsStreamSupporter.Views;
 
 namespace TtsStreamSupporter.ViewModels;
 
@@ -16,6 +20,7 @@ public partial class IndividualVoicesTabViewModel : ViewModelBase
 {
     private readonly IndividualVoiceService _individualVoiceService;
     private readonly IVoiceDiscoveryService _voiceDiscoveryService;
+    private readonly SettingsService? _settings;
 
     public ObservableCollection<IndividualVoiceSettings> IndividualVoices => _individualVoiceService.Voices;
     public ObservableCollection<IndividualVoiceSettings> FilteredIndividualVoices { get; } = new();
@@ -31,14 +36,25 @@ public partial class IndividualVoicesTabViewModel : ViewModelBase
 
     public IndividualVoicesTabViewModel(
         IndividualVoiceService individualVoiceService,
-        IVoiceDiscoveryService? voiceDiscoveryService = null)
+        IVoiceDiscoveryService? voiceDiscoveryService = null,
+        SettingsService? settings = null)
     {
         _individualVoiceService = individualVoiceService;
         _voiceDiscoveryService = voiceDiscoveryService ?? new VoiceDiscoveryService();
+        _settings = settings;
 
         _individualVoiceService.Assignments.CollectionChanged += Assignments_CollectionChanged;
+        _individualVoiceService.NttsAssignments.CollectionChanged += Assignments_CollectionChanged;
+        _individualVoiceService.VoicesCatalogChanged += () =>
+        {
+            Dispatcher.UIThread.Post(() =>
+            {
+                InitializeSelectedVoices();
+                RefreshFilteredAssignments();
+            });
+        };
 
-        foreach (var assignment in IndividualVoiceAssignments)
+        foreach (var assignment in IndividualVoiceAssignments.Concat(_individualVoiceService.NttsAssignments))
         {
             assignment.PropertyChanged += Assignment_PropertyChanged;
         }
@@ -104,7 +120,7 @@ public partial class IndividualVoicesTabViewModel : ViewModelBase
 
     private void InitializeSelectedVoices()
     {
-        foreach (var assignment in IndividualVoiceAssignments)
+        foreach (var assignment in IndividualVoiceAssignments.Concat(_individualVoiceService.NttsAssignments))
         {
             InitializeSelectedVoice(assignment);
         }
@@ -112,8 +128,13 @@ public partial class IndividualVoicesTabViewModel : ViewModelBase
 
     private void InitializeSelectedVoice(IndividualVoiceAssignment assignment)
     {
-        var voice = EnabledVoices.FirstOrDefault(
-            x => string.Equals(x.Name, assignment.VoiceName, StringComparison.OrdinalIgnoreCase));
+        bool isNtts = _individualVoiceService.IsNttsAssignment(assignment);
+        IndividualVoiceSettings? voice = isNtts
+            ? (_individualVoiceService.GetNttsVoiceSettings(assignment.VoiceName)
+                ?? new IndividualVoiceSettings(assignment.VoiceName, 100, 0, true, "NTTS"))
+            : (IndividualVoices.FirstOrDefault(
+                x => string.Equals(x.Name, assignment.VoiceName, StringComparison.OrdinalIgnoreCase))
+                ?? new IndividualVoiceSettings(assignment.VoiceName, 100, 0, true, "SAPI"));
 
         assignment.PropertyChanged -= Assignment_PropertyChanged;
         assignment.SelectedVoice = voice;
@@ -201,22 +222,91 @@ public partial class IndividualVoicesTabViewModel : ViewModelBase
         RefreshFilteredAssignments();
     }
 
+    private VoicePickerWindow? _voicePickerWindow;
+
+    [RelayCommand]
+    private void OpenVoicePicker(IndividualVoiceAssignment? assignment)
+    {
+        if (assignment == null)
+            return;
+
+        if (_voicePickerWindow != null)
+        {
+            _voicePickerWindow.SafeClose();
+            _voicePickerWindow = null;
+        }
+
+        if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop ||
+            desktop.MainWindow == null)
+        {
+            return;
+        }
+
+        // Собираем все включённые голоса со всех движков (SAPI, Piper, NTTS)
+        var allAvailableVoices = IndividualVoices
+            .Where(v => v.IsEnabled)
+            .Concat(_individualVoiceService.NttsVoicesSettings.Where(v => v.IsEnabled))
+            .ToList();
+
+        bool useSapi = _settings?.Settings.UseSapiEngine ?? true;
+        bool usePiper = _settings?.Settings.UsePiperEngine ?? true;
+        bool useNtts = _settings?.Settings.CheckBoxNttsVoicesIsEnabled ?? false;
+
+        VoicePickerWindow? window = null;
+        var vm = new VoicePickerViewModel(
+            assignment.Username,
+            assignment.Platform,
+            allAvailableVoices,
+            useSapi,
+            usePiper,
+            useNtts,
+            chosenVoice =>
+            {
+                _individualVoiceService.AssignVoiceAnyEngine(assignment, chosenVoice);
+                InitializeSelectedVoices();
+                RefreshFilteredAssignments();
+                window?.SafeClose();
+            });
+
+        window = new VoicePickerWindow
+        {
+            DataContext = vm
+        };
+        window.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(_voicePickerWindow, window))
+                _voicePickerWindow = null;
+        };
+
+        _voicePickerWindow = window;
+        window.Show(desktop.MainWindow);
+    }
+
     private void RefreshFilteredAssignments()
     {
         FilteredIndividualVoiceAssignments.Clear();
 
-        IEnumerable<IndividualVoiceAssignment> query = IndividualVoiceAssignments;
+        var allAssignments = IndividualVoiceAssignments
+            .Concat(_individualVoiceService.NttsAssignments)
+            .ToList();
+
+        IEnumerable<IndividualVoiceAssignment> query = allAssignments;
 
         if (!string.IsNullOrWhiteSpace(SearchText))
         {
-            query = IndividualVoiceAssignments.Where(a =>
+            query = allAssignments.Where(a =>
                 (a.Platform?.Contains(SearchText, StringComparison.OrdinalIgnoreCase) ?? false) ||
                 (a.Username?.Contains(SearchText, StringComparison.OrdinalIgnoreCase) ?? false) ||
-                (a.SelectedVoice?.Name?.Contains(SearchText, StringComparison.OrdinalIgnoreCase) ?? false));
+                (a.VoiceName?.Contains(SearchText, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                (a.SelectedVoice?.Engine?.Contains(SearchText, StringComparison.OrdinalIgnoreCase) ?? false));
         }
 
         foreach (var item in query)
         {
+            if (item.SelectedVoice == null)
+            {
+                InitializeSelectedVoice(item);
+            }
             FilteredIndividualVoiceAssignments.Add(item);
         }
     }

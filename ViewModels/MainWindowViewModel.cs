@@ -1,10 +1,14 @@
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
+using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using TtsStreamSupporter.Models;
 using TtsStreamSupporter.Services;
+using TtsStreamSupporter.Views;
 
 namespace TtsStreamSupporter.ViewModels;
 
@@ -20,6 +24,7 @@ public partial class MainWindowViewModel : ViewModelBase
     public LogsTabViewModel LogsTab { get; }
     public NttsTabViewModel NttsTab { get; }
     public UpdateTabViewModel UpdateTab { get; }
+    public WhereToGetVoicesTabViewModel WhereToGetVoicesTab { get; }
     public NttsHealthCheckService NttsHealthCheck { get; }
 
     public string CurrentVersionDisplay => UpdateTab.CurrentVersionDisplay;
@@ -36,6 +41,29 @@ public partial class MainWindowViewModel : ViewModelBase
     private bool _individualVoicesEnabled;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EnginesButtonText))]
+    private bool _useSapiEngine = true;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EnginesButtonText))]
+    private bool _usePiperEngine = true;
+
+    public string EnginesButtonText
+    {
+        get
+        {
+            var enabled = new List<string>(3);
+            if (UseSapiEngine) enabled.Add("SAPI");
+            if (UsePiperEngine) enabled.Add("Piper");
+            if (CheckBoxNttsVoicesIsEnabled) enabled.Add("NTTS");
+
+            return enabled.Count == 0
+                ? "Движки: не выбраны"
+                : $"Движки: {string.Join(", ", enabled)}";
+        }
+    }
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ThemeButtonText))]
     private bool _isDarkTheme;
 
@@ -50,6 +78,7 @@ public partial class MainWindowViewModel : ViewModelBase
             {
                 NttsTab.CheckBoxNttsVoicesIsEnabled = value;
                 OnPropertyChanged();
+                OnPropertyChanged(nameof(EnginesButtonText));
                 UpdateWarnings();
             }
         }
@@ -65,6 +94,7 @@ public partial class MainWindowViewModel : ViewModelBase
         LogsTabViewModel logsTab,
         NttsTabViewModel nttsTab,
         UpdateTabViewModel updateTab,
+        WhereToGetVoicesTabViewModel whereToGetVoicesTab,
         IChatRouterService chatRouterService,
         NttsHealthCheckService nttsHealthCheck)
     {
@@ -78,12 +108,15 @@ public partial class MainWindowViewModel : ViewModelBase
         LogsTab = logsTab;
         NttsTab = nttsTab;
         UpdateTab = updateTab;
+        WhereToGetVoicesTab = whereToGetVoicesTab;
         NttsHealthCheck = nttsHealthCheck;
 
         // Запуск фоновой маршрутизации сообщений чата
         chatRouterService.Initialize();
 
         _individualVoicesEnabled = _settings.Settings.IndividualVoicesEnabled;
+        _useSapiEngine = _settings.Settings.UseSapiEngine;
+        _usePiperEngine = _settings.Settings.UsePiperEngine;
         _isDarkTheme = _settings.Settings.IsDarkTheme;
 
         // Отслеживание изменений NTTS таба
@@ -92,6 +125,7 @@ public partial class MainWindowViewModel : ViewModelBase
             if (args.PropertyName == nameof(NttsTab.CheckBoxNttsVoicesIsEnabled))
             {
                 OnPropertyChanged(nameof(CheckBoxNttsVoicesIsEnabled));
+                OnPropertyChanged(nameof(EnginesButtonText));
                 UpdateWarnings();
             }
             else if (args.PropertyName == nameof(NttsTab.NttsApi))
@@ -161,6 +195,44 @@ public partial class MainWindowViewModel : ViewModelBase
         UpdateWarnings();
     }
 
+    partial void OnUseSapiEngineChanged(bool value)
+    {
+        _settings.Settings.UseSapiEngine = value;
+        _ = _settings.DelayedSave();
+        UpdateWarnings();
+    }
+
+    partial void OnUsePiperEngineChanged(bool value)
+    {
+        _settings.Settings.UsePiperEngine = value;
+        _ = _settings.DelayedSave();
+        UpdateWarnings();
+    }
+
+    private EngineSelectionWindow? _enginesWindow;
+
+    [RelayCommand]
+    private void OpenEnginesWindow()
+    {
+        if (_enginesWindow != null)
+        {
+            _enginesWindow.Activate();
+            return;
+        }
+
+        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop &&
+            desktop.MainWindow != null)
+        {
+            var window = new EngineSelectionWindow
+            {
+                DataContext = this
+            };
+            window.Closed += (_, _) => _enginesWindow = null;
+            _enginesWindow = window;
+            window.Show(desktop.MainWindow);
+        }
+    }
+
     partial void OnIsDarkThemeChanged(bool value)
     {
         _settings.Settings.IsDarkTheme = value;
@@ -177,6 +249,12 @@ public partial class MainWindowViewModel : ViewModelBase
     private void UpdateWarnings()
     {
         ActiveWarnings.Clear();
+
+        // 0. Ни один движок озвучки не выбран
+        if (!UseSapiEngine && !UsePiperEngine && !CheckBoxNttsVoicesIsEnabled)
+        {
+            ActiveWarnings.Add(new AppWarningViewModel("Не выбран ни один движок озвучки", "#D32F2F"));
+        }
 
         // 1. Одиночный голос: не установлен или громкость равна нулю
         bool voiceMissing = string.IsNullOrWhiteSpace(TtsTab.ComboBoxSelectedItemInstalledVoices);

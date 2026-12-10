@@ -1,0 +1,104 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:TtsStreamSupporter.ViewModels"
+        x:Class="TtsStreamSupporter.Views.EngineSelectionWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Icon="/Assets/toltoon45_icon.ico"
+        Title="Выбор движков озвучки"
+        Width="390"
+        SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner">
+
+    <StackPanel Spacing="10" Margin="14">
+        <TextBlock Text="Выберите движки, которые будут использоваться для озвучивания:"
+                   FontSize="13"
+                   FontWeight="SemiBold"
+                   Foreground="{DynamicResource AppTextPrimary}"
+                   TextWrapping="Wrap"/>
+
+        <!-- SAPI -->
+        <Border Background="{DynamicResource AppCardBackground}"
+                BorderBrush="{DynamicResource AppCardBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="10,8">
+            <CheckBox IsChecked="{Binding UseSapiEngine}">
+                <StackPanel Spacing="2">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Border Background="#1976D2" CornerRadius="3" Padding="6,1" VerticalAlignment="Center">
+                            <TextBlock Text="SAPI" Foreground="White" FontSize="10" FontWeight="Bold"/>
+                        </Border>
+                        <TextBlock Text="Системные голоса Windows"
+                                   FontWeight="SemiBold"
+                                   FontSize="13"
+                                   Foreground="{DynamicResource AppTextPrimary}"
+                                   VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock Text="Стандартные установленные голоса вашей ОС (офлайн)"
+                               FontSize="11"
+                               Foreground="{DynamicResource AppTextSecondary}"
+                               TextWrapping="Wrap"/>
+                </StackPanel>
+            </CheckBox>
+        </Border>
+
+        <!-- Piper -->
+        <Border Background="{DynamicResource AppCardBackground}"
+                BorderBrush="{DynamicResource AppCardBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="10,8">
+            <CheckBox IsChecked="{Binding UsePiperEngine}">
+                <StackPanel Spacing="2">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Border Background="#388E3C" CornerRadius="3" Padding="6,1" VerticalAlignment="Center">
+                            <TextBlock Text="Piper" Foreground="White" FontSize="10" FontWeight="Bold"/>
+                        </Border>
+                        <TextBlock Text="Локальные нейросетевые голоса"
+                                   FontWeight="SemiBold"
+                                   FontSize="13"
+                                   Foreground="{DynamicResource AppTextPrimary}"
+                                   VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock Text="Скачанные локальные модели Piper (офлайн)"
+                               FontSize="11"
+                               Foreground="{DynamicResource AppTextSecondary}"
+                               TextWrapping="Wrap"/>
+                </StackPanel>
+            </CheckBox>
+        </Border>
+
+        <!-- NTTS -->
+        <Border Background="{DynamicResource AppCardBackground}"
+                BorderBrush="{DynamicResource AppCardBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="10,8">
+            <CheckBox IsChecked="{Binding CheckBoxNttsVoicesIsEnabled}">
+                <StackPanel Spacing="2">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Border Background="#7B1FA2" CornerRadius="3" Padding="6,1" VerticalAlignment="Center">
+                            <TextBlock Text="NTTS" Foreground="White" FontSize="10" FontWeight="Bold"/>
+                        </Border>
+                        <TextBlock Text="Облачные голоса NTTS"
+                                   FontWeight="SemiBold"
+                                   FontSize="13"
+                                   Foreground="{DynamicResource AppTextPrimary}"
+                                   VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock Text="Озвучка через серверы NTTS (требуется API-ключ на вкладке Ntts)"
+                               FontSize="11"
+                               Foreground="{DynamicResource AppTextSecondary}"
+                               TextWrapping="Wrap"/>
+                </StackPanel>
+            </CheckBox>
+        </Border>
+
+        <Button Content="Готово"
+                Click="OnCloseClicked"
+                HorizontalAlignment="Right"
+                Padding="18,6"
+                FontSize="12"/>
+    </StackPanel>
+</Window>

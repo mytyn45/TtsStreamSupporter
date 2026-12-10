@@ -1,0 +1,100 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:TtsStreamSupporter.ViewModels"
+        xmlns:models="using:TtsStreamSupporter.Models"
+        x:Class="TtsStreamSupporter.Views.VoicePickerWindow"
+        x:DataType="vm:VoicePickerViewModel"
+        Icon="/Assets/toltoon45_icon.ico"
+        Title="{Binding HeaderTitle}"
+        Width="400"
+        Height="450"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner">
+
+    <Grid RowDefinitions="Auto,Auto,*" RowSpacing="8" Margin="12">
+        <TextBlock Grid.Row="0"
+                   Text="{Binding HeaderTitle}"
+                   FontSize="13.5"
+                   FontWeight="Bold"
+                   Foreground="{DynamicResource AppTextPrimary}"
+                   TextTrimming="CharacterEllipsis"/>
+
+        <TextBox Grid.Row="1"
+                 x:Name="SearchBox"
+                 Text="{Binding SearchText, Mode=TwoWay}"
+                 PlaceholderText="Поиск голоса (SAPI, Piper, NTTS)..."
+                 CornerRadius="6"
+                 Padding="8,6"
+                 FontSize="12.5">
+            <TextBox.InnerLeftContent>
+                <TextBlock Text="🔍"
+                           Margin="6,0,2,0"
+                           FontSize="12"
+                           VerticalAlignment="Center"
+                           Opacity="0.6"/>
+            </TextBox.InnerLeftContent>
+        </TextBox>
+
+        <Border Grid.Row="2"
+                Background="{DynamicResource AppCardBackground}"
+                BorderBrush="{DynamicResource AppCardBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="4"
+                ClipToBounds="True">
+            <ListBox ItemsSource="{Binding FilteredVoices}"
+                     Background="Transparent"
+                     ScrollViewer.VerticalScrollBarVisibility="Auto"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     ScrollViewer.IsScrollInertiaEnabled="True">
+                <ListBox.Styles>
+                    <Style Selector="ListBoxItem">
+                        <Setter Property="Padding" Value="0"/>
+                        <Setter Property="Margin" Value="0,0,0,3"/>
+                    </Style>
+                </ListBox.Styles>
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:VoicePickerItemViewModel">
+                        <!-- Обёртка Border гарантирует показ подсказки даже при выключенной кнопке -->
+                        <Border Background="Transparent"
+                                ToolTip.Tip="{Binding DisabledToolTip}">
+                            <Button Command="{Binding $parent[ListBox].DataContext.SelectVoiceCommand}"
+                                    CommandParameter="{Binding}"
+                                    IsEnabled="{Binding IsEngineEnabled}"
+                                    Opacity="{Binding ItemOpacity}"
+                                    Background="{Binding RowBackground}"
+                                    BorderBrush="{Binding RowBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="6"
+                                    Padding="8,5"
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Left"
+                                    Cursor="Hand">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                    <Border Grid.Column="0"
+                                            Background="{Binding EngineBadgeBackground}"
+                                            CornerRadius="4"
+                                            Padding="6,2"
+                                            VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Engine}"
+                                                   Foreground="White"
+                                                   FontSize="10"
+                                                   FontWeight="Bold"/>
+                                    </Border>
+                                    <TextBlock Grid.Column="1"
+                                               Text="{Binding Name}"
+                                               TextDecorations="{Binding NameTextDecorations}"
+                                               FontSize="12.5"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource AppTextPrimary}"
+                                               TextTrimming="CharacterEllipsis"
+                                               VerticalAlignment="Center"/>
+                                </Grid>
+                            </Button>
+                        </Border>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Border>
+    </Grid>
+</Window>
