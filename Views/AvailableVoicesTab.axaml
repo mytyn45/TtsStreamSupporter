@@ -48,37 +48,22 @@
 
     <Grid RowDefinitions="Auto,*" ColumnDefinitions="*,310">
 
-        <!-- Верхняя панель: команда смены голоса и поиск -->
+        <!-- Верхняя панель: поиск голосов -->
         <Border Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Classes="section" Margin="6,6,6,0" Padding="12,10">
-            <Grid ColumnDefinitions="Auto,160,16,Auto,*,Auto,Auto" ColumnSpacing="8">
-                <!-- Команда смены голоса -->
-                <TextBlock Grid.Column="0"
-                           Text="Команда смены голоса:"
-                           FontWeight="SemiBold"
-                           FontSize="12"
-                           Foreground="{DynamicResource AppTextPrimary}"
-                           VerticalAlignment="Center"/>
-                <TextBox Grid.Column="1"
-                         Text="{Binding VoiceChangeCommand}"
-                         PlaceholderText="Например: !v"
-                         ToolTip.Tip="Команда, которую зрители пишут в чат для смены голоса. Формат: [команда] [название голоса]"/>
-
-                <!-- Разделитель -->
-                <Border Grid.Column="2" Width="1" Background="{DynamicResource AppSeparatorBrush}" Margin="6,2"/>
-
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
                 <!-- Поиск -->
-                <TextBlock Grid.Column="3"
+                <TextBlock Grid.Column="0"
                            Text="Поиск:"
                            FontWeight="SemiBold"
                            FontSize="12"
                            Foreground="{DynamicResource AppTextPrimary}"
                            VerticalAlignment="Center"/>
-                <TextBox Grid.Column="4"
+                <TextBox Grid.Column="1"
                          Text="{Binding SearchText}"
                          PlaceholderText="Поиск по названию или движку (SAPI, Piper, NTTS)..."/>
 
                 <!-- Кнопка обновления -->
-                <Button Grid.Column="5"
+                <Button Grid.Column="2"
                         Content="Обновить"
                         Command="{Binding RefreshVoicesCommand}"
                         Padding="10,5"
@@ -86,7 +71,7 @@
                         VerticalAlignment="Center"/>
 
                 <!-- Счётчик -->
-                <TextBlock Grid.Column="6"
+                <TextBlock Grid.Column="3"
                            Text="{Binding VoicesCountText}"
                            FontSize="11"
                            Foreground="{DynamicResource AppTextMuted}"
@@ -193,7 +178,7 @@
 
         <!-- Правая колонка: TextBox со списком голосов построчно для ввода с командой -->
         <Border Grid.Row="1" Grid.Column="1" Classes="section" Margin="0,6,6,6">
-            <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="6">
+            <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" RowSpacing="6">
                 <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="6">
                     <TextBlock Grid.Column="0"
                                Classes="sectionTitle"
@@ -206,8 +191,22 @@
                             FontSize="11"/>
                 </Grid>
 
+                <!-- Поле ввода команды для смены голоса -->
+                <Grid Grid.Row="1" ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                    <TextBlock Grid.Column="0"
+                               Text="Команда:"
+                               FontWeight="SemiBold"
+                               FontSize="12"
+                               Foreground="{DynamicResource AppTextPrimary}"
+                               VerticalAlignment="Center"/>
+                    <TextBox Grid.Column="1"
+                             Text="{Binding VoiceChangeCommand}"
+                             PlaceholderText="Например: !v"
+                             ToolTip.Tip="Команда, которую зрители пишут в чат для смены голоса. Формат: [команда] [название голоса]"/>
+                </Grid>
+
                 <!-- Фильтры движков и режим разделения для TextBox -->
-                <StackPanel Grid.Row="1" Spacing="4">
+                <StackPanel Grid.Row="2" Spacing="4">
                     <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <CheckBox IsChecked="{Binding ShowSapiInTextBox}"
                                   Margin="0,0,8,0"
@@ -237,7 +236,7 @@
                               Foreground="{DynamicResource AppTextPrimary}"/>
                 </StackPanel>
 
-                <StackPanel Grid.Row="2" Spacing="2">
+                <StackPanel Grid.Row="3" Spacing="2">
                     <TextBlock Text="Голоса построчно (напишите с командой в чат):"
                                FontSize="11"
                                Foreground="{DynamicResource AppTextMuted}"
@@ -249,7 +248,7 @@
                                IsVisible="{Binding CopyStatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                 </StackPanel>
 
-                <TextBox Grid.Row="3"
+                <TextBox Grid.Row="4"
                          Text="{Binding VoicesCommandListText}"
                          IsReadOnly="True"
                          AcceptsReturn="True"

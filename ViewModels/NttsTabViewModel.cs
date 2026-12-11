@@ -116,6 +116,7 @@ public partial class NttsTabViewModel : ViewModelBase
         if (!_isProgrammaticNttsChange)
         {
             _nttsHealthCheckService?.CancelTemporaryDisable();
+            _nttsHealthCheckService?.UpdatePingLoopState();
         }
     }
 

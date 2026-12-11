@@ -487,7 +487,7 @@ public class TtsMessageProcessing
             if (string.IsNullOrEmpty(word))
                 continue;
 
-            var (leading, core, trailing) = SplitPunctuation(word);
+            var (_, core, _) = SplitPunctuation(word);
 
             if ((!string.IsNullOrEmpty(core) && IsWordException(core)) || IsWordException(word))
             {
@@ -496,21 +496,16 @@ public class TtsMessageProcessing
                 continue;
             }
 
-            string target = !string.IsNullOrEmpty(core) ? core : word;
-
-            if (TryGetCharWordReplacement(target, out string? replacement))
+            string currentWord = word;
+            foreach (var (key, value) in _settings.Settings.CharWordReplacements)
             {
-                processed.Append(leading).Append(replacement).Append(trailing);
-            }
-            else if (TryGetCharWordReplacement(word, out string? directReplacement))
-            {
-                processed.Append(directReplacement);
-            }
-            else
-            {
-                processed.Append(word);
+                if (!string.IsNullOrEmpty(key))
+                {
+                    currentWord = currentWord.Replace(key, value ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+                }
             }
 
+            processed.Append(currentWord);
             processed.Append(' ');
         }
 

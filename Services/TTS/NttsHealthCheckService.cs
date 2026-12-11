@@ -113,8 +113,8 @@ public partial class NttsHealthCheckService : ObservableObject, IDisposable
             Dispatcher.UIThread.Post(() => ApplyVisualBrushes(_currentVisualKind));
         };
 
-        // Если включен периодический пинг в настройках, запускаем его сразу
-        if (_settings.Settings.NttsPeriodicPingEnabled)
+        // Пингуем серверы NTTS только если сам движок NTTS включён и включён периодический пинг
+        if (_settings.Settings.CheckBoxNttsVoicesIsEnabled && _settings.Settings.NttsPeriodicPingEnabled)
         {
             StartPeriodicPingLoop();
         }
@@ -125,9 +125,20 @@ public partial class NttsHealthCheckService : ObservableObject, IDisposable
     /// </summary>
     public void SetPeriodicPingEnabled(bool enabled)
     {
+        UpdatePingLoopState();
+    }
+
+    /// <summary>
+    /// Синхронизирует состояние периодического пинга с настройками включения NTTS и периодической проверки.
+    /// </summary>
+    public void UpdatePingLoopState()
+    {
         lock (_lock)
         {
-            if (enabled)
+            bool shouldPing = _settings.Settings.CheckBoxNttsVoicesIsEnabled &&
+                              _settings.Settings.NttsPeriodicPingEnabled;
+
+            if (shouldPing)
             {
                 StartPeriodicPingLoop();
             }
@@ -270,7 +281,8 @@ public partial class NttsHealthCheckService : ObservableObject, IDisposable
 
     private void UpdateStatusDisplay(bool primaryOk, bool fallbackOk)
     {
-        IsStatusVisible = _settings.Settings.NttsPeriodicPingEnabled || IsEmergencyActive;
+        IsStatusVisible = (_settings.Settings.CheckBoxNttsVoicesIsEnabled && _settings.Settings.NttsPeriodicPingEnabled)
+                          || IsEmergencyActive;
 
         if (primaryOk && fallbackOk)
         {

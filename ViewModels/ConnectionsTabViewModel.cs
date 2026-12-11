@@ -151,8 +151,11 @@ public partial class ConnectionsTabViewModel : ViewModelBase, IDisposable
         _ttsDelayEnabled = _settings.Settings.TtsDelayEnabled;
         _ttsDelayTime = _settings.Settings.TtsDelayTime;
 
-        // Первичный опрос серверов NTTS для отображения актуального статуса
-        _ = _nttsHealthCheck.PerformHealthCheckAndUpdateStatusAsync();
+        // Первичный опрос серверов NTTS только если NTTS включён в выбранных движках
+        if (_settings.Settings.CheckBoxNttsVoicesIsEnabled)
+        {
+            _ = _nttsHealthCheck.PerformHealthCheckAndUpdateStatusAsync();
+        }
     }
 
     private ConnectionStatus CreateAndSubscribeConnection(string name, ConnectionBase connection)
