@@ -69,9 +69,11 @@ public class VolumeSampleProvider : ISampleProvider
         _volumeGetter = volumeGetter;
     }
 
-    public int Read(float[] buffer, int offset, int count)
+    public int Read(float[] buffer, int offset, int count) => Read(buffer.AsSpan(offset, count));
+
+    public int Read(Span<float> buffer)
     {
-        int samplesRead = _source.Read(buffer, offset, count);
+        int samplesRead = _source.Read(buffer);
         float volume = _volumeGetter();
 
         if (Math.Abs(volume - 1f) < 1e-4f)
@@ -81,7 +83,7 @@ public class VolumeSampleProvider : ISampleProvider
 
         for (int i = 0; i < samplesRead; i++)
         {
-            buffer[offset + i] = SoftLimit(buffer[offset + i] * volume);
+            buffer[i] = SoftLimit(buffer[i] * volume);
         }
 
         return samplesRead;
@@ -132,9 +134,11 @@ public class CompressorSampleProvider : ISampleProvider
         _source = source;
     }
 
-    public int Read(float[] buffer, int offset, int count)
+    public int Read(float[] buffer, int offset, int count) => Read(buffer.AsSpan(offset, count));
+
+    public int Read(Span<float> buffer)
     {
-        int samplesRead = _source.Read(buffer, offset, count);
+        int samplesRead = _source.Read(buffer);
 
         float attackCoef = TimeToCoef(AttackMs);
         float releaseCoef = TimeToCoef(ReleaseMs);
@@ -143,7 +147,7 @@ public class CompressorSampleProvider : ISampleProvider
 
         for (int i = 0; i < samplesRead; i++)
         {
-            float sample = buffer[offset + i];
+            float sample = buffer[i];
             float inputAbs = Math.Abs(sample);
 
             // envelope follower
@@ -162,7 +166,7 @@ public class CompressorSampleProvider : ISampleProvider
                 gain = DbToLinear(gainDb);
             }
 
-            buffer[offset + i] = sample * gain * makeupLinear;
+            buffer[i] = sample * gain * makeupLinear;
         }
 
         return samplesRead;
