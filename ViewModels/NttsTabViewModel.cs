@@ -35,9 +35,6 @@ public partial class NttsTabViewModel : ViewModelBase
     private string? _nttsApi = "";
 
     [ObservableProperty]
-    private string _nttsVoiceChangeCommand = "";
-
-    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CurrentServerStatus))]
     private bool _nttsUseFallbackServer;
 
@@ -62,7 +59,6 @@ public partial class NttsTabViewModel : ViewModelBase
         _nttsHealthCheckService = nttsHealthCheckService;
 
         _nttsApi = _settings.Settings.NttsApi;
-        _nttsVoiceChangeCommand = _settings.Settings.NttsVoiceChangeCommand;
         _checkBoxNttsVoicesIsEnabled = _settings.Settings.CheckBoxNttsVoicesIsEnabled;
         _nttsUseFallbackServer = _settings.Settings.NttsUseFallbackServer;
         _nttsAutoDisableOnFailure = _settings.Settings.NttsAutoDisableOnFailure;
@@ -141,12 +137,6 @@ public partial class NttsTabViewModel : ViewModelBase
     partial void OnNttsApiChanged(string? value)
     {
         _settings.Settings.NttsApi = value;
-        _ = _settings.DelayedSave();
-    }
-
-    partial void OnNttsVoiceChangeCommandChanged(string value)
-    {
-        _settings.Settings.NttsVoiceChangeCommand = value;
         _ = _settings.DelayedSave();
     }
 

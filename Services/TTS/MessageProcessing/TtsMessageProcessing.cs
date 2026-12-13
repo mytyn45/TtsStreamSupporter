@@ -83,20 +83,12 @@ public class TtsMessageProcessing
         }
 
         // 4. Проверка команд и префиксов игнорирования
-        bool isCommandMessage = false;
-
         string? voiceCmd = _settings.Settings.VoiceChangeCommand?.Trim();
-        string? nttsCmd = _settings.Settings.NttsVoiceChangeCommand?.Trim();
         string trimmedStart = message.TrimStart();
 
         bool matchesVoiceCmd = !string.IsNullOrWhiteSpace(voiceCmd) &&
             trimmedStart.StartsWith(voiceCmd, StringComparison.OrdinalIgnoreCase) &&
             (trimmedStart.Length == voiceCmd.Length || char.IsWhiteSpace(trimmedStart[voiceCmd.Length]));
-
-        bool matchesNttsCmd = _settings.Settings.CheckBoxNttsVoicesIsEnabled &&
-            !string.IsNullOrWhiteSpace(nttsCmd) &&
-            trimmedStart.StartsWith(nttsCmd, StringComparison.OrdinalIgnoreCase) &&
-            (trimmedStart.Length == nttsCmd.Length || char.IsWhiteSpace(trimmedStart[nttsCmd.Length]));
 
         if (matchesVoiceCmd)
         {
@@ -109,21 +101,14 @@ public class TtsMessageProcessing
             return TtsProcessResult.Filtered();
         }
 
-        // Проверяем, задана ли NTTS-команда и начинается ли сообщение с неё (только если NTTS включён)
-        if (matchesNttsCmd)
-        {
-            // Не прерываем выполнение — команда отработает дальше (смена голоса),
-            // но помечаем как не требующую синтеза речи самого текста команды.
-            isCommandMessage = true;
-        }
-        else if (!string.IsNullOrEmpty(_settings.Settings.DoNotTtsIfStartWith) &&
-                 message.StartsWith(_settings.Settings.DoNotTtsIfStartWith, StringComparison.OrdinalIgnoreCase))
+        if (!string.IsNullOrEmpty(_settings.Settings.DoNotTtsIfStartWith) &&
+            message.StartsWith(_settings.Settings.DoNotTtsIfStartWith, StringComparison.OrdinalIgnoreCase))
         {
             return TtsProcessResult.Filtered();
         }
 
         // 5. Фильтрация сообщений Twitch за баллы канала (команды чата выше работают без траты баллов)
-        if (!isCommandMessage && !IsTwitchTtsAllowed(isDirectTwitchIrc, isHighlightedMessage, customRewardId))
+        if (!IsTwitchTtsAllowed(isDirectTwitchIrc, isHighlightedMessage, customRewardId))
         {
             return TtsProcessResult.Filtered();
         }
@@ -171,13 +156,6 @@ public class TtsMessageProcessing
                     platform,
                     message);
             }
-        }
-
-        // Если это была служебная команда, смена голоса уже отработала выше.
-        // Не тратим ресурсы на обработку текста и не озвучиваем.
-        if (isCommandMessage)
-        {
-            return TtsProcessResult.Filtered();
         }
 
         // ==============================

@@ -471,8 +471,6 @@ public class IndividualVoiceService
 
     /// <summary>
     /// Возвращает speaker id (например "papich") для NTTS-синтеза.
-    /// Если сообщение начинается с команды смены голоса (например "[команда] <голос>") — меняет привязку пользователя
-    /// и возвращает null (это команда, а не текст для озвучки).
     /// Если у пользователя ещё нет привязки — выбирает случайный голос
     /// из NttsVoices.json и сохраняет привязку.
     /// </summary>
@@ -484,8 +482,6 @@ public class IndividualVoiceService
         string userKey =
             CreateUserKey(username, platform);
 
-        // Команда смены голоса обрабатывается ДО проверки существующей привязки,
-        // чтобы работать и для пользователей, у которых ещё нет назначенного голоса.
         //попытка скачать голоса, если файлика с ними нет
         if (_nttsVoiceNames.Count == 0)
         {
@@ -499,52 +495,11 @@ public class IndividualVoiceService
 
             bool loaded = await DownloadNttsVoicesAsync();
 
-            if (!loaded)
-                if (!loaded || _nttsVoiceNames.Count == 0)
-                {
-                    Log.Error("Не удалось получить список NTTS-голосов");
-                    return null;
-                }
-        }
-
-        string? commandPrefix = _settings?.Settings.NttsVoiceChangeCommand?.Trim();
-
-        string trimmedMessage = message.TrimStart();
-        if (!string.IsNullOrWhiteSpace(commandPrefix) &&
-            trimmedMessage.StartsWith(commandPrefix, StringComparison.OrdinalIgnoreCase) &&
-            (trimmedMessage.Length == commandPrefix.Length || char.IsWhiteSpace(trimmedMessage[commandPrefix.Length])))
-        {
-            string query = NormalizeCommandQuery(trimmedMessage[commandPrefix.Length..]);
-
-            if (!string.IsNullOrWhiteSpace(query))
+            if (!loaded || _nttsVoiceNames.Count == 0)
             {
-                string? speakerId =
-                    await _nttsSpeakerLookupService.FindSpeakerIdAsync(query);
-
-                if (speakerId != null)
-                {
-                    SetNttsVoiceForUser(
-                        username,
-                        platform,
-                        speakerId);
-
-                    Log.Information(
-                        "Голос пользователя {User} на {Platform} изменён на {Voice}",
-                        username,
-                        platform,
-                        speakerId);
-                }
-                else
-                {
-                    Log.Information(
-                        "Команда {Command}: голос '{Query}' не найден (пользователь {User})",
-                        commandPrefix,
-                        query,
-                        username);
-                }
+                Log.Error("Не удалось получить список NTTS-голосов");
+                return null;
             }
-
-            return null; // это была команда, не озвучиваем текст как обычное сообщение
         }
 
         // Уже есть привязка — проверяем, что голос всё ещё существует в каталоге и включён
@@ -628,51 +583,18 @@ public class IndividualVoiceService
         if (assignment == null || chosenVoice == null || string.IsNullOrWhiteSpace(chosenVoice.Name))
             return;
 
-        string userKey = CreateUserKey(assignment.Username, assignment.Platform);
         bool targetIsNtts = string.Equals(chosenVoice.Engine, "NTTS", StringComparison.OrdinalIgnoreCase);
 
         if (targetIsNtts)
         {
             // Удаляем старую локальную привязку, если пользователь переходит с SAPI/Piper на NTTS
-            if (Assignments.Contains(assignment))
-            {
-                Assignments.Remove(assignment);
-                _assignments.Remove(userKey);
-                SaveAssignments();
-            }
-            else
-            {
-                var oldLocal = FindAssignment(Assignments, assignment.Username, assignment.Platform);
-                if (oldLocal != null)
-                {
-                    Assignments.Remove(oldLocal);
-                    _assignments.Remove(userKey);
-                    SaveAssignments();
-                }
-            }
-
+            RemoveLocalAssignment(assignment.Username, assignment.Platform, assignment);
             SetNttsVoiceForUser(assignment.Username, assignment.Platform, chosenVoice.Name);
         }
         else
         {
             // Удаляем старую NTTS-привязку, если пользователь переходит с NTTS на SAPI/Piper
-            if (NttsAssignments.Contains(assignment))
-            {
-                NttsAssignments.Remove(assignment);
-                _nttsAssignments.Remove(userKey);
-                SaveNttsAssignments();
-            }
-            else
-            {
-                var oldNtts = FindAssignment(NttsAssignments, assignment.Username, assignment.Platform);
-                if (oldNtts != null)
-                {
-                    NttsAssignments.Remove(oldNtts);
-                    _nttsAssignments.Remove(userKey);
-                    SaveNttsAssignments();
-                }
-            }
-
+            RemoveNttsAssignment(assignment.Username, assignment.Platform, assignment);
             SetVoiceForUser(assignment.Username, assignment.Platform, chosenVoice.Name);
         }
     }
@@ -755,8 +677,62 @@ public class IndividualVoiceService
         return $"{p}:{u}";
     }
 
+    private void RemoveLocalAssignment(
+        string username,
+        string platform,
+        IndividualVoiceAssignment? knownAssignment = null)
+    {
+        string userKey = CreateUserKey(username, platform);
+        _assignments.Remove(userKey);
+
+        void UpdateCollection()
+        {
+            var toRemove = knownAssignment != null && Assignments.Contains(knownAssignment)
+                ? knownAssignment
+                : FindAssignment(Assignments, username, platform);
+
+            if (toRemove != null)
+            {
+                Assignments.Remove(toRemove);
+                SaveAssignments();
+            }
+        }
+
+        if (Dispatcher.UIThread.CheckAccess())
+            UpdateCollection();
+        else
+            Dispatcher.UIThread.Post(UpdateCollection);
+    }
+
+    private void RemoveNttsAssignment(
+        string username,
+        string platform,
+        IndividualVoiceAssignment? knownAssignment = null)
+    {
+        string userKey = CreateUserKey(username, platform);
+        _nttsAssignments.Remove(userKey);
+
+        void UpdateCollection()
+        {
+            var toRemove = knownAssignment != null && NttsAssignments.Contains(knownAssignment)
+                ? knownAssignment
+                : FindAssignment(NttsAssignments, username, platform);
+
+            if (toRemove != null)
+            {
+                NttsAssignments.Remove(toRemove);
+                SaveNttsAssignments();
+            }
+        }
+
+        if (Dispatcher.UIThread.CheckAccess())
+            UpdateCollection();
+        else
+            Dispatcher.UIThread.Post(UpdateCollection);
+    }
+
     /// <summary>
-    /// Принудительно устанавливает NTTS-голос пользователю (например, по команде !s).
+    /// Принудительно устанавливает NTTS-голос пользователю.
     /// Создаёт привязку, если её ещё не было, или обновляет существующую.
     /// </summary>
     public void SetNttsVoiceForUser(
@@ -775,22 +751,30 @@ public class IndividualVoiceService
             _nttsVoiceNames.Add(speakerId);
         }
 
-        var existing = FindAssignment(NttsAssignments, username, platform);
-        if (existing != null)
+        void UpdateCollection()
         {
-            existing.VoiceName = speakerId;
-        }
-        else
-        {
-            NttsAssignments.Add(new IndividualVoiceAssignment
+            var existing = FindAssignment(NttsAssignments, username, platform);
+            if (existing != null)
             {
-                Username = username,
-                Platform = platform,
-                VoiceName = speakerId
-            });
+                existing.VoiceName = speakerId;
+            }
+            else
+            {
+                NttsAssignments.Add(new IndividualVoiceAssignment
+                {
+                    Username = username,
+                    Platform = platform,
+                    VoiceName = speakerId
+                });
+            }
+
+            SaveNttsAssignments();
         }
 
-        SaveNttsAssignments();
+        if (Dispatcher.UIThread.CheckAccess())
+            UpdateCollection();
+        else
+            Dispatcher.UIThread.Post(UpdateCollection);
     }
 
     /// <summary>
@@ -858,6 +842,7 @@ public class IndividualVoiceService
 
             if (speakerId != null && IsNttsVoiceEnabled(speakerId))
             {
+                RemoveLocalAssignment(username, platform);
                 SetNttsVoiceForUser(username, platform, speakerId);
                 Log.Information(
                     "Голос NTTS пользователя {User} на {Platform} изменён на {Voice}",
@@ -878,6 +863,7 @@ public class IndividualVoiceService
         {
             if (_settings?.Settings.IndividualVoicesEnabled == true)
             {
+                RemoveNttsAssignment(username, platform);
                 SetVoiceForUser(username, platform, localVoice.Name);
                 Log.Information(
                     "Голос пользователя {User} на {Platform} изменён на {Voice}",

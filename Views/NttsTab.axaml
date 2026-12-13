@@ -80,20 +80,6 @@
                                      MaxWidth="100" HorizontalAlignment="Left" />
                         </StackPanel>
 
-                        <StackPanel Spacing="4">
-                            <Label Content="Команда смены голоса"
-                                   Padding="0"/>
-
-                            <TextBox ToolTip.Tip="Команда для смены голоса зрителями в чате&#x0a;Формат: [команда] [id голоса]&#x0a;Пример: !s papich или !voice papich"
-                                     PlaceholderText="!пример"
-                                     Text="{Binding NttsVoiceChangeCommand}"
-                                     MaxWidth="100" HorizontalAlignment="Left"/>
-
-                            <TextBlock Text="Схема: [команда] [id голоса] (например: !s papich)"
-                                       FontSize="11"
-                                       Foreground="{DynamicResource AppTextMuted}"/>
-                        </StackPanel>
-
                         <Button Content="Загрузить голоса"
                                 Command="{Binding ButtonLoadVoices}"
                                 HorizontalAlignment="Stretch"
