@@ -37,331 +37,363 @@
         </Style>
     </UserControl.Styles>
 
+    <UserControl.Resources>
+        <!-- Общий шаблон карточки эффекта для обеих подвкладок -->
+        <DataTemplate x:Key="EffectItemTemplate" x:DataType="vm:SoundEffectItemViewModel">
+            <Border Classes="effectCard">
+                <Grid ColumnDefinitions="230,*,Auto">
+                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center" Margin="0,0,14,0">
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <CheckBox IsChecked="{Binding Enabled}"
+                                      Content="{Binding Title}"
+                                      FontWeight="SemiBold"
+                                      FontSize="12.5"/>
+                            <Border Background="{Binding EngineBadgeBackground}"
+                                    CornerRadius="3"
+                                    Padding="5,1"
+                                    VerticalAlignment="Center">
+                                <TextBlock Text="{Binding EngineBadge}"
+                                           Foreground="White"
+                                           FontSize="9.5"
+                                           FontWeight="Bold"/>
+                            </Border>
+                        </StackPanel>
+                        <TextBlock Text="{Binding Description}"
+                                   FontSize="11"
+                                   Foreground="{DynamicResource AppTextMuted}"
+                                   TextWrapping="Wrap"
+                                   Margin="26,0,0,0"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0"
+                                       Text="Сила / параметр"
+                                       FontSize="11"
+                                       Foreground="{DynamicResource AppTextSecondary}"/>
+                            <TextBlock Grid.Column="1"
+                                       Text="{Binding StrengthDisplay}"
+                                       FontSize="11"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource AppTextPrimary}"/>
+                        </Grid>
+                        <Slider Minimum="{Binding MinStrength}"
+                                Maximum="{Binding MaxStrength}"
+                                Value="{Binding Strength}"
+                                IsEnabled="{Binding Enabled}"
+                                TickFrequency="1"
+                                IsSnapToTickEnabled="True"/>
+                        <TextBlock Text="⚠ Выше 100% возможны сильные искажения"
+                                   IsVisible="{Binding IsStrengthOver100}"
+                                   FontSize="10.5"
+                                   Foreground="#F59E0B"
+                                   TextWrapping="Wrap"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2"
+                                Spacing="2"
+                                VerticalAlignment="Center"
+                                MinWidth="200"
+                                Margin="14,0,0,0"
+                                IsVisible="{Binding ShowChance}">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0"
+                                       Text="Шанс срабатывания"
+                                       FontSize="11"
+                                       Foreground="{DynamicResource AppTextSecondary}"/>
+                            <TextBlock Grid.Column="1"
+                                       Text="{Binding ChanceDisplay}"
+                                       FontSize="11"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource AppTextPrimary}"/>
+                        </Grid>
+                        <Slider Minimum="0"
+                                Maximum="100"
+                                Value="{Binding Chance}"
+                                IsEnabled="{Binding Enabled}"
+                                TickFrequency="1"
+                                IsSnapToTickEnabled="True"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
     <TabControl Padding="0" Margin="4">
         <TabItem Header="Эффекты">
             <Grid RowDefinitions="Auto,*">
-        <!-- Заголовок и общие кнопки -->
-        <Border Grid.Row="0" Classes="section" Margin="6,6,6,3">
-            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="10">
-                <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                    <TextBlock Text="Звуковые эффекты (применяются перед нормализацией)"
-                               FontSize="14"
-                               FontWeight="Bold"
-                               Foreground="{DynamicResource AppTextPrimary}"/>
-                    <TextBlock Text="Можно комбинировать несколько эффектов одновременно и задавать шанс срабатывания (%) для каждого сообщения."
-                               FontSize="11.5"
-                               Foreground="{DynamicResource AppTextMuted}"
-                               TextWrapping="Wrap"/>
-                </StackPanel>
+                <!-- Заголовок и общие кнопки -->
+                <Border Grid.Row="0" Classes="section" Margin="6,6,6,3">
+                    <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="10">
+                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="Звуковые эффекты (применяются перед нормализацией)"
+                                       FontSize="14"
+                                       FontWeight="Bold"
+                                       Foreground="{DynamicResource AppTextPrimary}"/>
+                            <TextBlock Text="Можно комбинировать несколько эффектов одновременно и задавать шанс срабатывания (%) для каждого сообщения."
+                                       FontSize="11.5"
+                                       Foreground="{DynamicResource AppTextMuted}"
+                                       TextWrapping="Wrap"/>
+                        </StackPanel>
 
-                <CheckBox Grid.Column="1"
-                          Content="Только один эффект"
-                          IsChecked="{Binding OnlyOneEffect}"
-                          VerticalAlignment="Center"
-                          FontWeight="SemiBold"
-                          ToolTip.Tip="Если срабатывает один эффект, остальные на это сообщение точно не применяются."/>
+                        <CheckBox Grid.Column="1"
+                                  Content="Только один эффект"
+                                  IsChecked="{Binding OnlyOneEffect}"
+                                  VerticalAlignment="Center"
+                                  FontWeight="SemiBold"
+                                  ToolTip.Tip="Если срабатывает один эффект, остальные на это сообщение точно не применяются."/>
 
-                <Button Grid.Column="2"
-                        Content="Выключить все"
-                        Command="{Binding DisableAllCommand}"
-                        VerticalAlignment="Center"
-                        Padding="10,6"/>
+                        <Button Grid.Column="2"
+                                Content="Выключить все"
+                                Command="{Binding DisableAllCommand}"
+                                VerticalAlignment="Center"
+                                Padding="10,6"/>
 
-                <Button Grid.Column="3"
-                        Content="Сбросить"
-                        Command="{Binding ResetAllCommand}"
-                        VerticalAlignment="Center"
-                        Padding="10,6"/>
-            </Grid>
-        </Border>
+                        <Button Grid.Column="3"
+                                Content="Сбросить"
+                                Command="{Binding ResetAllCommand}"
+                                VerticalAlignment="Center"
+                                Padding="10,6"/>
+                    </Grid>
+                </Border>
 
-        <!-- Список эффектов -->
-        <Border Grid.Row="1" Classes="section" Margin="6,3,6,6">
-            <ScrollViewer VerticalScrollBarVisibility="Auto">
-                <StackPanel Spacing="6">
-                    <!-- Динамическая смена тона по синусоиде -->
-                    <Border Classes="effectCard">
-                        <Grid RowDefinitions="Auto,Auto" RowSpacing="8">
-                            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                                <StackPanel Grid.Column="0" Spacing="2">
-                                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                        <CheckBox IsChecked="{Binding DynamicPitchEnabled}"
-                                                  Content="Динамическая смена тона (синусоида)"
-                                                  FontWeight="SemiBold"
-                                                  FontSize="12.5"/>
-                                        <Border Background="#1976D2"
-                                                CornerRadius="3"
-                                                Padding="5,1"
-                                                VerticalAlignment="Center">
-                                            <TextBlock Text="NAudio"
-                                                       Foreground="White"
-                                                       FontSize="9.5"
-                                                       FontWeight="Bold"/>
-                                        </Border>
-                                    </StackPanel>
-                                    <TextBlock Text="Плавно меняет высоту голоса по синусоиде от минимального уровня к максимальному и обратно."
-                                               FontSize="11"
-                                               Foreground="{DynamicResource AppTextMuted}"
-                                               TextWrapping="Wrap"
-                                               Margin="26,0,0,0"/>
-                                </StackPanel>
-                            </Grid>
-
-                            <Grid Grid.Row="1" ColumnDefinitions="*,*,*,*" ColumnSpacing="12" Margin="26,0,0,0">
-                                <StackPanel Grid.Column="0" Spacing="2">
-                                    <Grid ColumnDefinitions="*,Auto">
-                                        <TextBlock Grid.Column="0" Text="Мин. тон" FontSize="11" Foreground="{DynamicResource AppTextSecondary}"/>
-                                        <TextBlock Grid.Column="1" Text="{Binding DynamicPitchMinDisplay}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}"/>
-                                    </Grid>
-                                    <Slider Minimum="-12" Maximum="12" Value="{Binding DynamicPitchMinSemitones}"
-                                            IsEnabled="{Binding DynamicPitchEnabled}"
-                                            TickFrequency="1" IsSnapToTickEnabled="True"/>
-                                </StackPanel>
-
-                                <StackPanel Grid.Column="1" Spacing="2">
-                                    <Grid ColumnDefinitions="*,Auto">
-                                        <TextBlock Grid.Column="0" Text="Макс. тон" FontSize="11" Foreground="{DynamicResource AppTextSecondary}"/>
-                                        <TextBlock Grid.Column="1" Text="{Binding DynamicPitchMaxDisplay}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}"/>
-                                    </Grid>
-                                    <Slider Minimum="-12" Maximum="12" Value="{Binding DynamicPitchMaxSemitones}"
-                                            IsEnabled="{Binding DynamicPitchEnabled}"
-                                            TickFrequency="1" IsSnapToTickEnabled="True"/>
-                                </StackPanel>
-
-                                <StackPanel Grid.Column="2" Spacing="2">
-                                    <Grid ColumnDefinitions="*,Auto">
-                                        <TextBlock Grid.Column="0" Text="Частота смены" FontSize="11" Foreground="{DynamicResource AppTextSecondary}"/>
-                                        <TextBlock Grid.Column="1" Text="{Binding DynamicPitchFrequencyDisplay}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}"/>
-                                    </Grid>
-                                    <Slider Minimum="0.1" Maximum="5.0" Value="{Binding DynamicPitchFrequencyHz}"
-                                            IsEnabled="{Binding DynamicPitchEnabled}"
-                                            TickFrequency="0.1" IsSnapToTickEnabled="True"/>
-                                </StackPanel>
-
-                                <StackPanel Grid.Column="3" Spacing="2">
-                                    <Grid ColumnDefinitions="*,Auto">
-                                        <TextBlock Grid.Column="0" Text="Шанс срабатывания" FontSize="11" Foreground="{DynamicResource AppTextSecondary}"/>
-                                        <TextBlock Grid.Column="1" Text="{Binding DynamicPitchChanceDisplay}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}"/>
-                                    </Grid>
-                                    <Slider Minimum="0" Maximum="100" Value="{Binding DynamicPitchChance}"
-                                            IsEnabled="{Binding DynamicPitchEnabled}"
-                                            TickFrequency="1" IsSnapToTickEnabled="True"/>
-                                </StackPanel>
-                            </Grid>
-                        </Grid>
-                    </Border>
-
-                    <ItemsControl ItemsSource="{Binding Effects}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:SoundEffectItemViewModel">
+                <!-- Список эффектов -->
+                <Border Grid.Row="1" Classes="section" Margin="6,3,6,6">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Spacing="6">
+                            <!-- Динамическая смена тона по синусоиде -->
                             <Border Classes="effectCard">
-                                <Grid ColumnDefinitions="230,*,*" ColumnSpacing="14">
-                                    <!-- Включение + название + бейдж движка -->
-                                    <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                <Grid RowDefinitions="Auto,Auto" RowSpacing="8">
+                                    <StackPanel Grid.Row="0" Spacing="2">
                                         <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                            <CheckBox IsChecked="{Binding Enabled}"
-                                                      Content="{Binding Title}"
+                                            <CheckBox IsChecked="{Binding MainDynamicPitch.Enabled}"
+                                                      Content="Динамическая смена тона (синусоида)"
                                                       FontWeight="SemiBold"
                                                       FontSize="12.5"/>
-                                            <Border Background="{Binding EngineBadgeBackground}"
-                                                    CornerRadius="3"
-                                                    Padding="5,1"
-                                                    VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding EngineBadge}"
-                                                           Foreground="White"
-                                                           FontSize="9.5"
-                                                           FontWeight="Bold"/>
+                                            <Border Background="#1976D2" CornerRadius="3" Padding="5,1" VerticalAlignment="Center">
+                                                <TextBlock Text="NAudio" Foreground="White" FontSize="9.5" FontWeight="Bold"/>
                                             </Border>
                                         </StackPanel>
-                                        <TextBlock Text="{Binding Description}"
+                                        <TextBlock Text="Плавно меняет высоту голоса по синусоиде от минимального уровня к максимальному и обратно."
                                                    FontSize="11"
                                                    Foreground="{DynamicResource AppTextMuted}"
                                                    TextWrapping="Wrap"
                                                    Margin="26,0,0,0"/>
                                     </StackPanel>
 
-                                    <!-- Сила эффекта -->
-                                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                                        <Grid ColumnDefinitions="*,Auto">
-                                            <TextBlock Grid.Column="0"
-                                                       Text="Сила / параметр"
-                                                       FontSize="11"
-                                                       Foreground="{DynamicResource AppTextSecondary}"/>
-                                            <TextBlock Grid.Column="1"
-                                                       Text="{Binding StrengthDisplay}"
-                                                       FontSize="11"
-                                                       FontWeight="SemiBold"
-                                                       Foreground="{DynamicResource AppTextPrimary}"/>
-                                        </Grid>
-                                        <Slider Minimum="{Binding MinStrength}"
-                                                Maximum="{Binding MaxStrength}"
-                                                Value="{Binding Strength}"
-                                                IsEnabled="{Binding Enabled}"
-                                                TickFrequency="1"
-                                                IsSnapToTickEnabled="True"/>
-                                    </StackPanel>
+                                    <Grid Grid.Row="1" ColumnDefinitions="*,*,*,*" ColumnSpacing="12" Margin="26,0,0,0">
+                                        <StackPanel Grid.Column="0" Spacing="2">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <TextBlock Grid.Column="0" Text="Мин. тон" FontSize="11" Foreground="{DynamicResource AppTextSecondary}"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding MainDynamicPitch.MinDisplay}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}"/>
+                                            </Grid>
+                                            <Slider Minimum="-12" Maximum="12" Value="{Binding MainDynamicPitch.MinSemitones}"
+                                                    IsEnabled="{Binding MainDynamicPitch.Enabled}"
+                                                    TickFrequency="1" IsSnapToTickEnabled="True"/>
+                                        </StackPanel>
 
-                                    <!-- Шанс срабатывания -->
-                                    <StackPanel Grid.Column="2" Spacing="2" VerticalAlignment="Center">
-                                        <Grid ColumnDefinitions="*,Auto">
-                                            <TextBlock Grid.Column="0"
-                                                       Text="Шанс срабатывания"
-                                                       FontSize="11"
-                                                       Foreground="{DynamicResource AppTextSecondary}"/>
-                                            <TextBlock Grid.Column="1"
-                                                       Text="{Binding ChanceDisplay}"
-                                                       FontSize="11"
-                                                       FontWeight="SemiBold"
-                                                       Foreground="{DynamicResource AppTextPrimary}"/>
-                                        </Grid>
-                                        <Slider Minimum="0"
-                                                Maximum="100"
-                                                Value="{Binding Chance}"
-                                                IsEnabled="{Binding Enabled}"
-                                                TickFrequency="1"
-                                                IsSnapToTickEnabled="True"/>
-                                    </StackPanel>
+                                        <StackPanel Grid.Column="1" Spacing="2">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <TextBlock Grid.Column="0" Text="Макс. тон" FontSize="11" Foreground="{DynamicResource AppTextSecondary}"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding MainDynamicPitch.MaxDisplay}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}"/>
+                                            </Grid>
+                                            <Slider Minimum="-12" Maximum="12" Value="{Binding MainDynamicPitch.MaxSemitones}"
+                                                    IsEnabled="{Binding MainDynamicPitch.Enabled}"
+                                                    TickFrequency="1" IsSnapToTickEnabled="True"/>
+                                        </StackPanel>
+
+                                        <StackPanel Grid.Column="2" Spacing="2">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <TextBlock Grid.Column="0" Text="Частота смены" FontSize="11" Foreground="{DynamicResource AppTextSecondary}"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding MainDynamicPitch.FrequencyDisplay}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}"/>
+                                            </Grid>
+                                            <Slider Minimum="0.1" Maximum="5.0" Value="{Binding MainDynamicPitch.FrequencyHz}"
+                                                    IsEnabled="{Binding MainDynamicPitch.Enabled}"
+                                                    TickFrequency="0.1" IsSnapToTickEnabled="True"/>
+                                        </StackPanel>
+
+                                        <StackPanel Grid.Column="3" Spacing="2">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <TextBlock Grid.Column="0" Text="Шанс срабатывания" FontSize="11" Foreground="{DynamicResource AppTextSecondary}"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding MainDynamicPitch.ChanceDisplay}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}"/>
+                                            </Grid>
+                                            <Slider Minimum="0" Maximum="100" Value="{Binding MainDynamicPitch.Chance}"
+                                                    IsEnabled="{Binding MainDynamicPitch.Enabled}"
+                                                    TickFrequency="1" IsSnapToTickEnabled="True"/>
+                                        </StackPanel>
+                                    </Grid>
                                 </Grid>
                             </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                </StackPanel>
-            </ScrollViewer>
-        </Border>
+
+                            <ItemsControl ItemsSource="{Binding Effects}"
+                                          ItemTemplate="{StaticResource EffectItemTemplate}"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
             </Grid>
         </TabItem>
 
         <TabItem Header="Динамичные эффекты"
                  Classes.hasConflict="{Binding HasCommandConflict}">
-            <Border Classes="section" VerticalAlignment="Top" MaxWidth="720" HorizontalAlignment="Left">
-                <StackPanel Spacing="12">
-                    <TextBlock Text="Динамическая смена эффектов из пула включённых на подвкладке «Эффекты»:"
-                               FontSize="13"
-                               FontWeight="Bold"
-                               Foreground="{DynamicResource AppTextPrimary}"/>
+            <Grid RowDefinitions="Auto,*">
+                <!-- Заголовок и режимы переключения -->
+                <Border Grid.Row="0" Classes="section" Margin="6,6,6,3">
+                    <StackPanel Spacing="10">
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                            <TextBlock Grid.Column="0"
+                                       Text="Режимы динамичной смены эффектов (можно включить оба варианта одновременно)"
+                                       FontSize="13.5"
+                                       FontWeight="Bold"
+                                       Foreground="{DynamicResource AppTextPrimary}"
+                                       VerticalAlignment="Center"/>
+                            <Button Grid.Column="1"
+                                    Content="Выключить все"
+                                    Command="{Binding DisableAllDynamicCommand}"
+                                    Padding="10,6"/>
+                            <Button Grid.Column="2"
+                                    Content="Сбросить"
+                                    Command="{Binding ResetAllDynamicCommand}"
+                                    Padding="10,6"/>
+                        </Grid>
 
-                    <!-- Вариант 1: RMS-детектор пауз -->
-                    <Border Classes="effectCard">
-                        <StackPanel Spacing="8">
-                            <CheckBox Content="Смена эффекта на каждом слове (RMS-детектор пауз)"
-                                      IsChecked="{Binding PerWordRmsEnabled}"
-                                      FontWeight="SemiBold"
-                                      FontSize="13"/>
-                            <TextBlock Text="Определяет паузы между словами по громкости и переключает эффект на новом слове."
-                                       FontSize="11.5"
-                                       Foreground="{DynamicResource AppTextMuted}"
-                                       TextWrapping="Wrap"
-                                       Margin="26,0,0,0"/>
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                            <!-- Вариант 1: Смена по таймеру раз в N секунд -->
+                            <Border Grid.Column="0" Classes="effectCard" Margin="0">
+                                <StackPanel Spacing="8">
+                                    <CheckBox Content="Смена эффекта раз в N секунд"
+                                              IsChecked="{Binding TimedEffectSwitchEnabled}"
+                                              FontWeight="SemiBold"
+                                              FontSize="13"/>
 
-                            <StackPanel Spacing="4" Margin="26,0,0,0">
-                                <Grid ColumnDefinitions="*,Auto">
-                                    <TextBlock Grid.Column="0"
-                                               Text="Сила RMS-детектора"
-                                               FontSize="12"
-                                               Foreground="{DynamicResource AppTextSecondary}"/>
-                                    <TextBlock Grid.Column="1"
-                                               Text="{Binding PerWordRmsStrengthDisplay}"
-                                               FontSize="12"
+                                    <StackPanel Spacing="2" Margin="26,0,0,0">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Grid.Column="0" Text="Интервал смены" FontSize="11.5" Foreground="{DynamicResource AppTextSecondary}"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding TimedEffectSwitchDisplay}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}"/>
+                                        </Grid>
+                                        <Slider Minimum="0.2" Maximum="5.0" Value="{Binding TimedEffectSwitchSeconds}"
+                                                IsEnabled="{Binding TimedEffectSwitchEnabled}"
+                                                TickFrequency="0.1" IsSnapToTickEnabled="True"/>
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="2" Margin="26,0,0,0">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Grid.Column="0" Text="Шанс срабатывания" FontSize="11.5" Foreground="{DynamicResource AppTextSecondary}"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding TimedEffectSwitchChanceDisplay}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}"/>
+                                        </Grid>
+                                        <Slider Minimum="0" Maximum="100" Value="{Binding TimedEffectSwitchChance}"
+                                                IsEnabled="{Binding TimedEffectSwitchEnabled}"
+                                                TickFrequency="1" IsSnapToTickEnabled="True"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Вариант 2: Смена по команде в сообщении -->
+                            <Border Grid.Column="1" Classes="effectCard" Margin="0">
+                                <StackPanel Spacing="8">
+                                    <CheckBox Content="Смена эффекта по команде в сообщении"
+                                              IsChecked="{Binding CommandEffectSwitchEnabled}"
+                                              FontWeight="SemiBold"
+                                              FontSize="13"/>
+
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" Margin="26,0,0,0">
+                                        <TextBlock Grid.Column="0" Text="Команда:" FontSize="12" Foreground="{DynamicResource AppTextSecondary}" VerticalAlignment="Center"/>
+                                        <TextBox Grid.Column="1"
+                                                 Text="{Binding CommandEffectSwitchCommand}"
+                                                 IsEnabled="{Binding CommandEffectSwitchEnabled}"
+                                                 Classes.hasConflict="{Binding HasCommandConflict}"
+                                                 PlaceholderText="Например: |"
+                                                 MaxWidth="160"
+                                                 HorizontalAlignment="Left"/>
+                                    </Grid>
+
+                                    <TextBlock Text="Каждый раз, встречая команду в сообщении, меняет эффект для следующего фрагмента."
+                                               FontSize="11.5"
+                                               Foreground="{DynamicResource AppTextMuted}"
+                                               TextWrapping="Wrap"
+                                               Margin="26,0,0,0"/>
+
+                                    <TextBlock Text="{Binding CommandConflictMessage}"
+                                               IsVisible="{Binding HasCommandConflict}"
+                                               Foreground="#EF4444"
+                                               FontSize="11.5"
                                                FontWeight="SemiBold"
-                                               Foreground="{DynamicResource AppTextPrimary}"/>
+                                               TextWrapping="Wrap"
+                                               Margin="26,0,0,0"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <TextBlock Text="{Binding ActivePoolCountText}"
+                                   FontSize="11.5"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource AppTextSecondary}"
+                                   TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Отдельный пул настроек эффектов для динамичного режима -->
+                <Border Grid.Row="1" Classes="section" Margin="6,3,6,6">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Spacing="6">
+                            <Border Classes="effectCard">
+                                <Grid RowDefinitions="Auto,Auto" RowSpacing="8">
+                                    <StackPanel Grid.Row="0" Spacing="2">
+                                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                            <CheckBox IsChecked="{Binding DynamicModePitch.Enabled}"
+                                                      Content="Динамическая смена тона (синусоида)"
+                                                      FontWeight="SemiBold"
+                                                      FontSize="12.5"/>
+                                            <Border Background="#1976D2" CornerRadius="3" Padding="5,1" VerticalAlignment="Center">
+                                                <TextBlock Text="NAudio" Foreground="White" FontSize="9.5" FontWeight="Bold"/>
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBlock Text="Плавно меняет высоту голоса по синусоиде от минимального уровня к максимальному и обратно."
+                                                   FontSize="11"
+                                                   Foreground="{DynamicResource AppTextMuted}"
+                                                   TextWrapping="Wrap"
+                                                   Margin="26,0,0,0"/>
+                                    </StackPanel>
+
+                                    <Grid Grid.Row="1" ColumnDefinitions="*,*,*" ColumnSpacing="12" Margin="26,0,0,0">
+                                        <StackPanel Grid.Column="0" Spacing="2">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <TextBlock Grid.Column="0" Text="Мин. тон" FontSize="11" Foreground="{DynamicResource AppTextSecondary}"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding DynamicModePitch.MinDisplay}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}"/>
+                                            </Grid>
+                                            <Slider Minimum="-12" Maximum="12" Value="{Binding DynamicModePitch.MinSemitones}"
+                                                    IsEnabled="{Binding DynamicModePitch.Enabled}"
+                                                    TickFrequency="1" IsSnapToTickEnabled="True"/>
+                                        </StackPanel>
+
+                                        <StackPanel Grid.Column="1" Spacing="2">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <TextBlock Grid.Column="0" Text="Макс. тон" FontSize="11" Foreground="{DynamicResource AppTextSecondary}"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding DynamicModePitch.MaxDisplay}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}"/>
+                                            </Grid>
+                                            <Slider Minimum="-12" Maximum="12" Value="{Binding DynamicModePitch.MaxSemitones}"
+                                                    IsEnabled="{Binding DynamicModePitch.Enabled}"
+                                                    TickFrequency="1" IsSnapToTickEnabled="True"/>
+                                        </StackPanel>
+
+                                        <StackPanel Grid.Column="2" Spacing="2">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <TextBlock Grid.Column="0" Text="Частота смены" FontSize="11" Foreground="{DynamicResource AppTextSecondary}"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding DynamicModePitch.FrequencyDisplay}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}"/>
+                                            </Grid>
+                                            <Slider Minimum="0.1" Maximum="5.0" Value="{Binding DynamicModePitch.FrequencyHz}"
+                                                    IsEnabled="{Binding DynamicModePitch.Enabled}"
+                                                    TickFrequency="0.1" IsSnapToTickEnabled="True"/>
+                                        </StackPanel>
+                                    </Grid>
                                 </Grid>
+                            </Border>
 
-                                <Slider Minimum="0"
-                                        Maximum="100"
-                                        Value="{Binding PerWordRmsStrength}"
-                                        IsEnabled="{Binding PerWordRmsEnabled}"
-                                        TickFrequency="1"
-                                        IsSnapToTickEnabled="True"/>
-
-                                <TextBlock Text="{Binding PerWordRmsDetailsText}"
-                                           FontSize="11.5"
-                                           Foreground="{DynamicResource AppTextMuted}"/>
-                            </StackPanel>
+                            <ItemsControl ItemsSource="{Binding DynamicEffects}"
+                                          ItemTemplate="{StaticResource EffectItemTemplate}"/>
                         </StackPanel>
-                    </Border>
-
-                    <!-- Вариант 2: Смена по таймеру раз в N секунд -->
-                    <Border Classes="effectCard">
-                        <StackPanel Spacing="8">
-                            <CheckBox Content="Смена эффекта раз в N секунд"
-                                      IsChecked="{Binding TimedEffectSwitchEnabled}"
-                                      FontWeight="SemiBold"
-                                      FontSize="13"/>
-                            <TextBlock Text="Переключает звуковой эффект автоматически через заданный интервал времени."
-                                       FontSize="11.5"
-                                       Foreground="{DynamicResource AppTextMuted}"
-                                       TextWrapping="Wrap"
-                                       Margin="26,0,0,0"/>
-
-                            <StackPanel Spacing="4" Margin="26,0,0,0">
-                                <Grid ColumnDefinitions="*,Auto">
-                                    <TextBlock Grid.Column="0"
-                                               Text="Интервал смены"
-                                               FontSize="12"
-                                               Foreground="{DynamicResource AppTextSecondary}"/>
-                                    <TextBlock Grid.Column="1"
-                                               Text="{Binding TimedEffectSwitchDisplay}"
-                                               FontSize="12"
-                                               FontWeight="SemiBold"
-                                               Foreground="{DynamicResource AppTextPrimary}"/>
-                                </Grid>
-
-                                <Slider Minimum="0.2"
-                                        Maximum="5.0"
-                                        Value="{Binding TimedEffectSwitchSeconds}"
-                                        IsEnabled="{Binding TimedEffectSwitchEnabled}"
-                                        TickFrequency="0.1"
-                                        IsSnapToTickEnabled="True"/>
-                            </StackPanel>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Вариант 3: Смена по команде в сообщении -->
-                    <Border Classes="effectCard">
-                        <StackPanel Spacing="8">
-                            <CheckBox Content="Смена эффекта по команде в сообщении"
-                                      IsChecked="{Binding CommandEffectSwitchEnabled}"
-                                      FontWeight="SemiBold"
-                                      FontSize="13"/>
-                            <TextBlock Text="Каждый раз, встречая указанную команду (например, пиво | мясо | рыба | кот), меняет эффект для следующего фрагмента."
-                                       FontSize="11.5"
-                                       Foreground="{DynamicResource AppTextMuted}"
-                                       TextWrapping="Wrap"
-                                       Margin="26,0,0,0"/>
-
-                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" Margin="26,0,0,0">
-                                <TextBlock Grid.Column="0"
-                                           Text="Команда:"
-                                           FontSize="12"
-                                           Foreground="{DynamicResource AppTextSecondary}"
-                                           VerticalAlignment="Center"/>
-                                <TextBox Grid.Column="1"
-                                         Text="{Binding CommandEffectSwitchCommand}"
-                                         IsEnabled="{Binding CommandEffectSwitchEnabled}"
-                                         Classes.hasConflict="{Binding HasCommandConflict}"
-                                         PlaceholderText="Например: |"
-                                         MaxWidth="200"
-                                         HorizontalAlignment="Left"/>
-                            </Grid>
-
-                            <TextBlock Text="{Binding CommandConflictMessage}"
-                                       IsVisible="{Binding HasCommandConflict}"
-                                       Foreground="#EF4444"
-                                       FontSize="11.5"
-                                       FontWeight="SemiBold"
-                                       TextWrapping="Wrap"
-                                       Margin="26,2,0,0"/>
-                        </StackPanel>
-                    </Border>
-
-                    <TextBlock Text="{Binding ActivePoolCountText}"
-                               FontSize="11.5"
-                               FontWeight="SemiBold"
-                               Foreground="{DynamicResource AppTextSecondary}"
-                               TextWrapping="Wrap"/>
-                </StackPanel>
-            </Border>
+                    </ScrollViewer>
+                </Border>
+            </Grid>
         </TabItem>
     </TabControl>
 </UserControl>

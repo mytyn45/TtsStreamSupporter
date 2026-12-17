@@ -1,12 +1,7 @@
 namespace TtsStreamSupporter.Models;
 
-public class AudioEffectSettings
+public class AudioEffectPool
 {
-    public bool OnlyOneEffect { get; set; } = false;
-    public PerWordRmsSetting PerWordRms { get; set; } = new();
-    public TimedSwitchEffectSetting TimedEffectSwitch { get; set; } = new();
-    public CommandSwitchEffectSetting CommandEffectSwitch { get; set; } = new();
-
     // NAudio эффекты
     public EffectSetting PitchShift { get; set; } = new() { Strength = 0 };
     public DynamicPitchEffectSetting DynamicPitch { get; set; } = new();
@@ -21,6 +16,14 @@ public class AudioEffectSettings
     public EffectSetting Vibrato { get; set; } = new() { Strength = 50 };
     public EffectSetting Whisper { get; set; } = new() { Strength = 60 };
     public EffectSetting Tremolo { get; set; } = new() { Strength = 55 };
+}
+
+public class AudioEffectSettings : AudioEffectPool
+{
+    public bool OnlyOneEffect { get; set; } = false;
+    public TimedSwitchEffectSetting TimedEffectSwitch { get; set; } = new();
+    public CommandSwitchEffectSetting CommandEffectSwitch { get; set; } = new();
+    public AudioEffectPool DynamicEffects { get; set; } = new();
 
     // Оставлено для обратной совместимости
     public EffectSetting Delay { get; set; } = new();
@@ -41,16 +44,11 @@ public class DynamicPitchEffectSetting : EffectSetting
     public double FrequencyHz { get; set; } = 0.8;
 }
 
-public class PerWordRmsSetting
-{
-    public bool Enabled { get; set; } = false;
-    public int Strength { get; set; } = 50;
-}
-
 public class TimedSwitchEffectSetting
 {
     public bool Enabled { get; set; } = false;
     public double IntervalSeconds { get; set; } = 1.0;
+    public int Chance { get; set; } = 100;
 }
 
 public class CommandSwitchEffectSetting
