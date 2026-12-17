@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -10,6 +11,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Web;
 using NAudio.Wave;
+using NAudio.Wave.SampleProviders;
 using Serilog;
 
 namespace TtsStreamSupporter.Services;
@@ -102,28 +104,59 @@ public class SpeechPlayerService : IDisposable
     {
         try
         {
-            MemoryStream wav;
-            float volumeMultiplier = 1.0f;
+            float volumeMultiplier = message.Engine == TtsEngine.Ntts || IsPiperVoice(message.VoiceName)
+                ? Math.Clamp(message.VoiceVolume, 0, 200) / 100f
+                : 1.0f;
 
-            if (message.Engine == TtsEngine.Ntts)
+            var cmdSwitch = _settings.Settings.AudioEffects?.CommandEffectSwitch;
+            string? cmd = cmdSwitch?.Command;
+
+            if (cmdSwitch?.Enabled == true &&
+                !string.IsNullOrEmpty(cmd) &&
+                message.Text.Contains(cmd, StringComparison.OrdinalIgnoreCase))
             {
-                Log.Debug("Генерация NTTS для сообщения: {Text}", message.Text);
-                wav = await GenerateWavNttsEngine(message);
-                volumeMultiplier = Math.Clamp(message.VoiceVolume, 0, 200) / 100f;
-            }
-            else if (IsPiperVoice(message.VoiceName))
-            {
-                Log.Debug("Генерация Piper для сообщения: {Text}", message.Text);
-                wav = await GenerateWavPiperEngine(message);
-                volumeMultiplier = Math.Clamp(message.VoiceVolume, 0, 200) / 100f;
-            }
-            else
-            {
-                Log.Debug("Генерация SAPI сообщение: {Text}", message.Text);
-                // SpeechSynthesizer.Speak() синхронный, поэтому не блокируем поток очереди
-                wav = await Task.Run(() => GenerateWavMicrosoftEngine(message));
+                var parts = message.Text
+                    .Split(cmd, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+
+                if (parts.Length == 0)
+                {
+                    var emptyWav = await GenerateSingleWavAsync(message);
+                    emptyWav.Position = 0;
+                    return new PreparedAudio(emptyWav, volumeMultiplier);
+                }
+
+                if (parts.Length == 1)
+                {
+                    var singleSegment = CloneMessageWithText(message, parts[0]);
+                    var singleWav = await GenerateSingleWavAsync(singleSegment);
+                    singleWav.Position = 0;
+                    return new PreparedAudio(singleWav, volumeMultiplier);
+                }
+
+                var segmentStreams = new List<MemoryStream>(parts.Length);
+                try
+                {
+                    foreach (var part in parts)
+                    {
+                        var segWav = await GenerateSingleWavAsync(CloneMessageWithText(message, part));
+                        segWav.Position = 0;
+                        segmentStreams.Add(segWav);
+                    }
+
+                    var (combinedWav, segmentSampleCounts) = CombineWavSegments(segmentStreams);
+                    combinedWav.Position = 0;
+                    return new PreparedAudio(combinedWav, volumeMultiplier, segmentSampleCounts);
+                }
+                finally
+                {
+                    foreach (var stream in segmentStreams)
+                    {
+                        stream.Dispose();
+                    }
+                }
             }
 
+            var wav = await GenerateSingleWavAsync(message);
             wav.Position = 0;
             return new PreparedAudio(wav, volumeMultiplier);
         }
@@ -132,6 +165,77 @@ public class SpeechPlayerService : IDisposable
             Log.Error(ex, "Ошибка генерации TTS для сообщения: {Text}", message.Text);
             throw;
         }
+    }
+
+    private static ProcessedTtsMessage CloneMessageWithText(ProcessedTtsMessage source, string text) => new()
+    {
+        Text = text,
+        VoiceName = source.VoiceName,
+        VoiceVolume = source.VoiceVolume,
+        VoiceSpeed = source.VoiceSpeed,
+        Platform = source.Platform,
+        Engine = source.Engine
+    };
+
+    private static (MemoryStream CombinedWav, int[] SegmentSampleCounts) CombineWavSegments(
+        IReadOnlyList<MemoryStream> segments)
+    {
+        var combinedStream = new MemoryStream();
+        var sampleCounts = new int[segments.Count];
+
+        using var firstReader = new WaveFileReader(segments[0]);
+        var targetFormat = WaveFormat.CreateIeeeFloatWaveFormat(
+            firstReader.WaveFormat.SampleRate,
+            firstReader.WaveFormat.Channels);
+        firstReader.Position = 0;
+
+        using var writer = new WaveFileWriter(combinedStream, targetFormat);
+        var buffer = new float[4096];
+
+        for (int i = 0; i < segments.Count; i++)
+        {
+            segments[i].Position = 0;
+            using var reader = new WaveFileReader(segments[i]);
+            ISampleProvider provider = reader.ToSampleProvider();
+
+            if (provider.WaveFormat.SampleRate != targetFormat.SampleRate ||
+                provider.WaveFormat.Channels != targetFormat.Channels)
+            {
+                provider = new WdlResamplingSampleProvider(provider, targetFormat.SampleRate);
+            }
+
+            int totalSamples = 0;
+            int read;
+            while ((read = provider.Read(buffer.AsSpan())) > 0)
+            {
+                writer.WriteSamples(buffer, 0, read);
+                totalSamples += read;
+            }
+
+            sampleCounts[i] = totalSamples;
+        }
+
+        writer.Flush();
+        return (combinedStream, sampleCounts);
+    }
+
+    private async Task<MemoryStream> GenerateSingleWavAsync(ProcessedTtsMessage message)
+    {
+        if (message.Engine == TtsEngine.Ntts)
+        {
+            Log.Debug("Генерация NTTS для сообщения: {Text}", message.Text);
+            return await GenerateWavNttsEngine(message);
+        }
+
+        if (IsPiperVoice(message.VoiceName))
+        {
+            Log.Debug("Генерация Piper для сообщения: {Text}", message.Text);
+            return await GenerateWavPiperEngine(message);
+        }
+
+        Log.Debug("Генерация SAPI сообщение: {Text}", message.Text);
+        // SpeechSynthesizer.Speak() синхронный, поэтому не блокируем поток очереди
+        return await Task.Run(() => GenerateWavMicrosoftEngine(message));
     }
 
     private MemoryStream GenerateWavMicrosoftEngine(ProcessedTtsMessage message)
@@ -480,6 +584,10 @@ public class SpeechPlayerService : IDisposable
             reader = new WaveFileReader(audio.Wav);
 
             ISampleProvider chain = reader.ToSampleProvider();
+            chain = ApplyAudioEffects.ApplyPreNormalizationEffects(
+                chain,
+                _settings.Settings.AudioEffects,
+                segmentSampleCounts: audio.SegmentSampleCounts);
             if (_settings.Settings.CheckBoxNormalizationTts)
             {
                 chain = ApplyAudioEffects.ApplyNormalizationIfEnabled(chain, _settings.Settings.CompressorPower);

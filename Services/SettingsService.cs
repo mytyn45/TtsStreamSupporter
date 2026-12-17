@@ -23,6 +23,8 @@ public class SettingsService
 
     public AppSettings Settings { get; private set; } = new();
 
+    public event Action? SettingsSaved;
+
     public SettingsService()
     {
     }
@@ -72,6 +74,7 @@ public class SettingsService
 
                 var json = JsonSerializer.Serialize(Settings, options);
                 File.WriteAllText(_settingsFile, json);
+                SettingsSaved?.Invoke();
             }
             catch (Exception ex)
             {

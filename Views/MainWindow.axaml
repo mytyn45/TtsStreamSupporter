@@ -66,6 +66,16 @@
                     <Setter Property="BorderBrush" Value="{Binding UpdateTab.ShimmerBorderBrush}"/>
                     <Setter Property="Foreground" Value="{Binding UpdateTab.ShimmerForegroundBrush}"/>
                 </Style>
+                <Style Selector="TabItem.hasConflict">
+                    <Setter Property="Background" Value="#33DC2626"/>
+                    <Setter Property="BorderBrush" Value="#DC2626"/>
+                    <Setter Property="Foreground" Value="#EF4444"/>
+                </Style>
+                <Style Selector="TabItem.hasConflict:selected">
+                    <Setter Property="Background" Value="#4DDC2626"/>
+                    <Setter Property="BorderBrush" Value="#DC2626"/>
+                    <Setter Property="Foreground" Value="#EF4444"/>
+                </Style>
             </TabControl.Styles>
             <TabItem Header="Connection">
                 <ScrollViewer>
@@ -74,6 +84,10 @@
             </TabItem>
             <TabItem Header="TTS">
                 <views:TtsTab DataContext="{Binding TtsTab}"/>
+            </TabItem>
+            <TabItem Header="Звук. эффекты"
+                     Classes.hasConflict="{Binding SoundEffectsTab.HasCommandConflict}">
+                <views:SoundEffectsTab DataContext="{Binding SoundEffectsTab}"/>
             </TabItem>
             <TabItem Header="Порядок обработки">
                 <views:ProcessingOrderTab DataContext="{Binding ProcessingOrderTab}"/>

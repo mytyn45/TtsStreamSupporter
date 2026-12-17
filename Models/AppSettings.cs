@@ -64,6 +64,7 @@ public class AppSettings
 
     public bool RemoveEmoji { get; set; }
     public List<ProcessingStepConfig> MessageProcessingOrder { get; set; } = ProcessingPipelineDefaults.CreateDefaultOrder();
+    public AudioEffectSettings AudioEffects { get; set; } = new();
     public bool IsDarkTheme { get; set; }
     public bool CheckForUpdatesEnabled { get; set; } = true;
 }

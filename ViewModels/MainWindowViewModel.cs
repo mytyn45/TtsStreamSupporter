@@ -18,6 +18,7 @@ public partial class MainWindowViewModel : ViewModelBase
 
     public ConnectionsTabViewModel ConnectionsTab { get; }
     public TtsTabViewModel TtsTab { get; }
+    public SoundEffectsTabViewModel SoundEffectsTab { get; }
     public ProcessingOrderTabViewModel ProcessingOrderTab { get; }
     public IndividualVoicesTabViewModel IndividualVoicesTab { get; }
     public AvailableVoicesTabViewModel AvailableVoicesTab { get; }
@@ -88,6 +89,7 @@ public partial class MainWindowViewModel : ViewModelBase
         SettingsService settings,
         ConnectionsTabViewModel connectionsTab,
         TtsTabViewModel ttsTab,
+        SoundEffectsTabViewModel soundEffectsTab,
         ProcessingOrderTabViewModel processingOrderTab,
         IndividualVoicesTabViewModel individualVoicesTab,
         AvailableVoicesTabViewModel availableVoicesTab,
@@ -102,6 +104,7 @@ public partial class MainWindowViewModel : ViewModelBase
 
         ConnectionsTab = connectionsTab;
         TtsTab = ttsTab;
+        SoundEffectsTab = soundEffectsTab;
         ProcessingOrderTab = processingOrderTab;
         IndividualVoicesTab = individualVoicesTab;
         AvailableVoicesTab = availableVoicesTab;
