@@ -242,7 +242,9 @@
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="models:IndividualVoiceAssignment">
 
-                            <Border Classes="item">
+                            <Border Classes="item"
+                                    BorderBrush="{Binding PlatformBorderBrush}"
+                                    BorderThickness="2">
 
                                 <Grid ColumnDefinitions="100,*,*">
 

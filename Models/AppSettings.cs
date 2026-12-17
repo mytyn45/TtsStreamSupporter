@@ -57,6 +57,7 @@ public class AppSettings
     public bool NttsUseFallbackServer { get; set; }
     public bool NttsAutoDisableOnFailure { get; set; } = true;
     public bool NttsPeriodicPingEnabled { get; set; } = true;
+    public bool NttsAutoSwitchServerOnPing { get; set; } = true;
 
     public bool TtsDelayEnabled { get; set; }
     public int TtsDelayTime { get; set; } = 0;

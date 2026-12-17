@@ -242,6 +242,7 @@ public partial class NttsHealthCheckService : ObservableObject, IDisposable
                 }
                 else
                 {
+                    TryAutoSwitchServer(primaryOk, fallbackOk);
                     UpdateStatusDisplay(primaryOk, fallbackOk);
                 }
             });
@@ -270,12 +271,34 @@ public partial class NttsHealthCheckService : ObservableObject, IDisposable
                 if (IsEmergencyActive)
                     return; // В аварийном режиме статус управляется его циклом
 
+                TryAutoSwitchServer(primaryOk, fallbackOk);
                 UpdateStatusDisplay(primaryOk, fallbackOk);
             });
         }
         catch (Exception ex)
         {
             Log.Debug(ex, "Не удалось выполнить проверку серверов NTTS");
+        }
+    }
+
+    private void TryAutoSwitchServer(bool primaryOk, bool fallbackOk)
+    {
+        if (!_settings.Settings.NttsAutoSwitchServerOnPing ||
+            !_settings.Settings.CheckBoxNttsVoicesIsEnabled)
+        {
+            return;
+        }
+
+        bool usingFallback = _settings.Settings.NttsUseFallbackServer;
+        if (!usingFallback && !primaryOk && fallbackOk)
+        {
+            Log.Warning("NTTS: основной сервер не отвечает на пинг, автоматически переключаемся на запасной (ntts.fdev.team).");
+            RequestSetFallbackServer?.Invoke(true);
+        }
+        else if (usingFallback && primaryOk && !fallbackOk)
+        {
+            Log.Warning("NTTS: запасной сервер не отвечает на пинг, автоматически переключаемся на основной (nttsfuckrkn.fdev.team).");
+            RequestSetFallbackServer?.Invoke(false);
         }
     }
 

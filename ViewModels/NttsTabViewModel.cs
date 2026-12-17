@@ -32,6 +32,9 @@ public partial class NttsTabViewModel : ViewModelBase
     private bool _nttsPeriodicPingEnabled = true;
 
     [ObservableProperty]
+    private bool _nttsAutoSwitchServerOnPing = true;
+
+    [ObservableProperty]
     private string? _nttsApi = "";
 
     [ObservableProperty]
@@ -63,6 +66,7 @@ public partial class NttsTabViewModel : ViewModelBase
         _nttsUseFallbackServer = _settings.Settings.NttsUseFallbackServer;
         _nttsAutoDisableOnFailure = _settings.Settings.NttsAutoDisableOnFailure;
         _nttsPeriodicPingEnabled = _settings.Settings.NttsPeriodicPingEnabled;
+        _nttsAutoSwitchServerOnPing = _settings.Settings.NttsAutoSwitchServerOnPing;
 
         if (_speechPlayerService != null)
         {
@@ -132,6 +136,17 @@ public partial class NttsTabViewModel : ViewModelBase
         _settings.Settings.NttsPeriodicPingEnabled = value;
         _ = _settings.DelayedSave();
         _nttsHealthCheckService?.SetPeriodicPingEnabled(value);
+    }
+
+    partial void OnNttsAutoSwitchServerOnPingChanged(bool value)
+    {
+        _settings.Settings.NttsAutoSwitchServerOnPing = value;
+        _ = _settings.DelayedSave();
+
+        if (value && CheckBoxNttsVoicesIsEnabled)
+        {
+            _ = _nttsHealthCheckService?.PerformHealthCheckAndUpdateStatusAsync();
+        }
     }
 
     partial void OnNttsApiChanged(string? value)

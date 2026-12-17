@@ -61,6 +61,10 @@
                                   IsChecked="{Binding NttsPeriodicPingEnabled}"
                                   ToolTip.Tip="Периодически проверяет доступность серверов NTTS и отображает их статус в нижней части окна."/>
 
+                        <CheckBox Content="Автопереключение сервера по пингу"
+                                  IsChecked="{Binding NttsAutoSwitchServerOnPing}"
+                                  ToolTip.Tip="Если активный сервер NTTS не отвечает на пинг, а другой доступен — автоматически переключает активный сервер даже без неудачных попыток озвучки."/>
+
                         <StackPanel Spacing="2">
                             <CheckBox Content="Использовать запасной сервер"
                                       IsChecked="{Binding NttsUseFallbackServer}"
